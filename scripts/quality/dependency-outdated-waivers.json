@@ -49,7 +49,7 @@
     },
     {
       "package": "dotnet-platform-servicing",
-      "package_regex": "^(Microsoft\\.(Extensions\\..+|NET\\.Test\\.Sdk|CodeCoverage|TestPlatform\\..+)|System\\.(Speech|IO\\.Packaging)|SQLite)$",
+      "package_regex": "^(Microsoft\\.(Extensions\\..+|NET\\.Test\\.Sdk|CodeCoverage|TestPlatform\\..+)|System\\.(Speech|IO\\.Packaging))$",
       "owner": "engineering",
       "status": "active",
       "reason": ".NET 10 platform servicing drift: these packages are framework-baseline transitive dependencies resolved at 10.0.12 by SDK 10.0.303, while NuGet published 10.0.14 / MTP 18.11 in late October 2026. They are not referenced by any csproj; upgrading them out of the SDK band requires the dedicated .NET 10 servicing-band slice. Re-reviewed 2026-10-26.",

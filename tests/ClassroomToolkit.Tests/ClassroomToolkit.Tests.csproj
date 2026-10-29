@@ -10,6 +10,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- gitignore 的 artifacts/ 不被 SDK 默认排除，防止历史遗留生成 .cs 被编译进测试程序集。 -->
+    <Compile Remove="artifacts/**/*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="ClosedXML" Version="0.105.1" />
     <PackageReference Include="AwesomeAssertions" Version="9.6.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.10.1" />

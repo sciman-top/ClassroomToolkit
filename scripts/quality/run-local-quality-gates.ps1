@@ -78,15 +78,33 @@ if (Test-Path -LiteralPath $stableTestsScript) {
     # standard/full 把稳定测试与核心契约并入同一次 dotnet test：两级过滤的并集
     # 恰为 Gate!=Performance（两组 Gate 标记互斥），省去一次测试主机启动；
     # quick 与 CI（locked-restore）维持分步执行以便步骤级报告。
+    # 性能预算组不在该并集内，full 在下方单跑一步补齐（AGENTS.md：full 纳入性能预算）。
     if ($Profile -in @("standard", "full")) {
         $stableTestArgs += @("-FilterOverride", "Gate!=Performance")
     }
     Invoke-NativeStep -Name "stable-tests" -FilePath $powerShellExe -Arguments $stableTestArgs -RetryCount 1
+    if ($Profile -eq "full") {
+        $performanceTestArgs = @(
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            $stableTestsScript,
+            "-Configuration",
+            $Configuration,
+            "-Profile",
+            $Profile,
+            "-SkipBuild",
+            "-FilterOverride",
+            "Gate=Performance"
+        )
+        Invoke-NativeStep -Name "test(performance)" -FilePath $powerShellExe -Arguments $performanceTestArgs -RetryCount 1
+    }
 }
 else {
     Invoke-NativeStep -Name "test(full)" -FilePath "dotnet" -Arguments @(
         "test",
-        "tests/ClassroomToolkit.Tests/ClassroomToolkit.Tests.csproj",
+        (Join-Path $PSScriptRoot "..\..\tests\ClassroomToolkit.Tests\ClassroomToolkit.Tests.csproj"),
         "-c",
         $Configuration,
         "-m:1"
@@ -96,7 +114,7 @@ else {
 if ($Profile -eq "quick") {
     Invoke-NativeStep -Name "test(contract)" -FilePath "dotnet" -Arguments @(
         "test",
-        "tests/ClassroomToolkit.Tests/ClassroomToolkit.Tests.csproj",
+        (Join-Path $PSScriptRoot "..\..\tests\ClassroomToolkit.Tests\ClassroomToolkit.Tests.csproj"),
         "-c",
         $Configuration,
         "-m:1",
@@ -111,7 +129,7 @@ Invoke-NativeStep -Name "hotspot" -FilePath $powerShellExe -Arguments @(
     "-ExecutionPolicy",
     "Bypass",
     "-File",
-    "scripts/quality/check-hotspot-line-budgets.ps1"
+    (Join-Path $PSScriptRoot "check-hotspot-line-budgets.ps1")
 )
 
 if ($Profile -eq "full") {
@@ -120,7 +138,7 @@ if ($Profile -eq "full") {
         "-ExecutionPolicy",
         "Bypass",
         "-File",
-        "scripts/quality/check-dependency-vulnerabilities.ps1"
+        (Join-Path $PSScriptRoot "check-dependency-vulnerabilities.ps1")
     )
 }
 
@@ -130,7 +148,7 @@ if ($Profile -eq "full") {
         "-ExecutionPolicy",
         "Bypass",
         "-File",
-        "scripts/quality/check-dependency-upgrade-feasibility.ps1"
+        (Join-Path $PSScriptRoot "check-dependency-upgrade-feasibility.ps1")
     )
 
     # The analyzer baseline is collected under the configuration declared inside
@@ -143,7 +161,7 @@ if ($Profile -eq "full") {
         "-ExecutionPolicy",
         "Bypass",
         "-File",
-        "scripts/quality/check-analyzer-backlog-baseline.ps1",
+        (Join-Path $PSScriptRoot "check-analyzer-backlog-baseline.ps1"),
         "-NoRestore"
     )
 }
