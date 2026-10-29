@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace ClassroomToolkit.IO;
 
 /// <summary>
@@ -8,6 +10,48 @@ public static class AtomicFileReplaceUtility
 {
     private const int TransientReplaceRetryCount = 5;
     private const int TransientReplaceRetryDelayMilliseconds = 50;
+
+    private static readonly Regex OrphanTempFileNamePattern =
+        new(@"\.[0-9a-fA-F]{32}\.tmp($|\.)", RegexOptions.Compiled);
+
+    /// <summary>
+    /// Removes temp residues left when a hard kill or power loss landed between
+    /// temp-file completion and replacement, where the normal finally-based cleanup
+    /// cannot run. Only file names carrying this writer's
+    /// <c>{target}.{guid}.tmp{ext}</c> pattern and older than <paramref name="minimumAge"/>
+    /// are deleted; failures are swallowed so the sweep never blocks startup.
+    /// </summary>
+    public static void SweepOrphanTempFiles(string directory, TimeSpan minimumAge)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory))
+            {
+                return;
+            }
+
+            var cutoffUtc = DateTime.UtcNow - minimumAge;
+            foreach (var file in Directory.EnumerateFiles(directory))
+            {
+                try
+                {
+                    if (!OrphanTempFileNamePattern.IsMatch(Path.GetFileName(file))
+                        || File.GetLastWriteTimeUtc(file) >= cutoffUtc)
+                    {
+                        continue;
+                    }
+
+                    File.Delete(file);
+                }
+                catch (Exception ex) when (IsNonFatal(ex))
+                {
+                }
+            }
+        }
+        catch (Exception ex) when (IsNonFatal(ex))
+        {
+        }
+    }
 
     public static void ReplaceOrOverwrite(string tempPath, string targetPath)
     {

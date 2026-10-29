@@ -8,6 +8,7 @@ using ClassroomToolkit.Application.UseCases.RollCall;
 using ClassroomToolkit.Infra.Logging;
 using ClassroomToolkit.Infra.Settings;
 using ClassroomToolkit.Infra.Storage;
+using ClassroomToolkit.IO;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using WpfApplication = System.Windows.Application;
@@ -23,10 +24,22 @@ internal static class AppCompositionRoot
 {
     internal static IServiceProvider Build(WpfApplication application, string appDataDirectory)
     {
+        SweepOrphanAtomicTempFiles(appDataDirectory);
         var services = CreateServices(application, appDataDirectory);
         var serviceProvider = services.BuildServiceProvider();
         WireInfraDiagnosticsSink(serviceProvider);
         return serviceProvider;
+    }
+
+    // 硬杀/断电可能把 WriteAtomically 的临时件留在完成与替换之间（finally 清理无法执行）。
+    // 启动时对设置目录与学生数据根做 best-effort 清扫；一小时阈值保证并行实例的在途
+    // 写入（临时件 mtime 必然更新）不会被误删。墨迹 sidecar 旁路残留由既有孤儿清扫处理。
+    private static void SweepOrphanAtomicTempFiles(string appDataDirectory)
+    {
+        AtomicFileReplaceUtility.SweepOrphanTempFiles(appDataDirectory, TimeSpan.FromHours(1));
+        AtomicFileReplaceUtility.SweepOrphanTempFiles(
+            Path.GetDirectoryName(StudentResourceLocator.ResolveStudentWorkbookPath()) ?? string.Empty,
+            TimeSpan.FromHours(1));
     }
 
     // Registration is separate from activation so constructor dependencies can be

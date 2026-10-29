@@ -46,14 +46,25 @@ public partial class PaintOverlayWindow
         }
         var stride = rect.Width * 4;
         // 每次区域擦除手势一次：清零缓冲 grow-only 复用，不再按矩形尺寸瞬时分配。
+        // 缓冲上限为半张表面：一次全屏区域擦除若被 grow-only 永久保留，4K 板约
+        // 33MB 会整会话常驻；超出上限的矩形改走单次临时分配，由 GC 回收。
         var requiredClearBytes = stride * rect.Height;
-        if (_eraseRectClearBuffer == null || _eraseRectClearBuffer.Length < requiredClearBytes)
-        {
-            _eraseRectClearBuffer = new byte[requiredClearBytes];
-        }
-        _rasterSurface.WritePixels(rect, _eraseRectClearBuffer, stride, 0);
+        var clearBuffer = requiredClearBytes <= (long)_surfacePixelWidth * _surfacePixelHeight * 4 / 2
+            ? EnsureEraseRectClearBuffer(requiredClearBytes)
+            : new byte[requiredClearBytes];
+        _rasterSurface.WritePixels(rect, clearBuffer, stride, 0);
         _hasDrawing = true;
         return changed || !_inkRecordEnabled;
+    }
+
+    private byte[] EnsureEraseRectClearBuffer(int requiredBytes)
+    {
+        if (_eraseRectClearBuffer == null || _eraseRectClearBuffer.Length < requiredBytes)
+        {
+            _eraseRectClearBuffer = new byte[requiredBytes];
+        }
+
+        return _eraseRectClearBuffer;
     }
 
     private void ClearRegionSelection()

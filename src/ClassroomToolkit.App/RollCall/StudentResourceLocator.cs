@@ -118,17 +118,28 @@ internal static class StudentResourceLocator
         Directory.CreateDirectory(destination);
         foreach (var file in Directory.EnumerateFiles(source))
         {
-            var destinationFile = Path.Combine(destination, Path.GetFileName(file));
-            if (!File.Exists(destinationFile))
-            {
-                File.Copy(file, destinationFile, overwrite: false);
-            }
+            CopyFileWithIntegrity(file, Path.Combine(destination, Path.GetFileName(file)));
         }
 
         foreach (var directory in Directory.EnumerateDirectories(source))
         {
             CopyDirectory(directory, Path.Combine(destination, Path.GetFileName(directory)));
         }
+    }
+
+    // 迁移中途被杀/断电会留下半截目标文件，此后 File.Exists 恒真、半截件永久
+    // 顶替完好原件且无自动恢复路径：落地临时名再原子换位根除半截终稿。
+    // 已存在文件一律跳过——数据目录现状优先于 legacy 是钉定契约（不得覆盖）。
+    private static void CopyFileWithIntegrity(string sourceFile, string destinationFile)
+    {
+        if (File.Exists(destinationFile))
+        {
+            return;
+        }
+
+        var pendingFile = destinationFile + ".migration-pending";
+        File.Copy(sourceFile, pendingFile, overwrite: true);
+        File.Move(pendingFile, destinationFile);
     }
 
     internal static string? FindSolutionDirectory(params string?[] starts)

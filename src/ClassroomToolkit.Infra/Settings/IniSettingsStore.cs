@@ -418,8 +418,24 @@ public sealed class IniSettingsStore
 
     private static bool ContainsSection(IEnumerable<string> lines, string sectionName)
     {
-        var header = "[" + sectionName + "]";
-        return lines.Any(line => string.Equals(line.Trim(), header, StringComparison.OrdinalIgnoreCase));
+        // 与 BuildPreservingLines 的节头解析口径一致（容忍节名两侧空格）：
+        // 精确比对会让 "[ 常规 ]" 永不匹配，每次保存都在文件尾追加一份完整节副本，
+        // 膨胀超过加载上限后设置写入被永久冻结。
+        foreach (var line in lines)
+        {
+            var trimmed = line.Trim();
+            if (trimmed.StartsWith('[')
+                && trimmed.EndsWith(']')
+                && string.Equals(
+                    trimmed.Substring(1, trimmed.Length - 2).Trim(),
+                    sectionName,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
 }
