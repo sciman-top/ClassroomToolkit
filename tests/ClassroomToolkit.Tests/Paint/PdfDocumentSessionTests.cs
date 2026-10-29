@@ -80,6 +80,87 @@ public sealed class PdfDocumentSessionTests
         session.TryGetCachedPageBitmap(2, out _).Should().BeFalse();
     }
 
+    [Fact]
+    public void TryGetPageBitmapBounded_ShouldRenderAndCacheWhenGateFree()
+    {
+        using var session = new PdfDocumentSession();
+        var document = new FakePdfDocumentHost(pageCount: 1);
+        session.SetDocument(document, document.PageCount);
+
+        session.TryGetPageBitmapBounded(1, 96, tryEnterTimeoutMs: 50).Should().NotBeNull();
+        document.RenderCount.Should().Be(1);
+        session.TryGetPageBitmapBounded(1, 96, tryEnterTimeoutMs: 0).Should().NotBeNull();
+        document.RenderCount.Should().Be(1);
+        session.TryGetCachedPageBitmap(1, out _).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task TryGetPageBitmapBounded_ShouldReturnNullWithoutRenderingWhenGateHeld()
+    {
+        using var session = new PdfDocumentSession();
+        using var renderRelease = new ManualResetEventSlim(initialState: false);
+        var document = new BlockingPdfDocumentHost(pageCount: 1, renderRelease);
+        session.SetDocument(document, document.PageCount);
+
+        // 后台 GetPageBitmap 持有渲染门期间，有界等待必须立即让路返回 null
+        //（13a058f 的交互切换兜底契约：UI 线程不得无界等待他人渲染），且不触发第二次渲染。
+        var background = Task.Run(() => session.GetPageBitmap(1, 96));
+        SpinWait.SpinUntil(() => document.RenderCount >= 1, TimeSpan.FromSeconds(5)).Should().BeTrue();
+
+        session.TryGetPageBitmapBounded(1, 96, tryEnterTimeoutMs: 0).Should().BeNull();
+        document.RenderCount.Should().Be(1);
+
+        renderRelease.Set();
+        (await background.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken)).Should().NotBeNull();
+    }
+
+    private sealed class BlockingPdfDocumentHost : IPdfDocumentHost
+    {
+        private readonly ManualResetEventSlim _renderRelease;
+
+        public BlockingPdfDocumentHost(int pageCount, ManualResetEventSlim renderRelease)
+        {
+            PageCount = pageCount;
+            _renderRelease = renderRelease;
+        }
+
+        public int PageCount { get; }
+
+        public int RenderCount { get; private set; }
+
+        public bool Disposed { get; private set; }
+
+        public bool TryGetPageSize(int pageIndex, out SizeF size)
+        {
+            size = new SizeF(100, 100);
+            return !Disposed && pageIndex >= 1 && pageIndex <= PageCount;
+        }
+
+        public BitmapSource? RenderPage(int pageIndex, double dpi)
+        {
+            if (Disposed || pageIndex < 1 || pageIndex > PageCount)
+            {
+                return null;
+            }
+
+            RenderCount++;
+            _renderRelease.Wait(TimeSpan.FromSeconds(5));
+            var bitmap = BitmapSource.Create(
+                1,
+                1,
+                dpi,
+                dpi,
+                PixelFormats.Bgra32,
+                palette: null,
+                pixels: new byte[4],
+                stride: 4);
+            bitmap.Freeze();
+            return bitmap;
+        }
+
+        public void Dispose() => Disposed = true;
+    }
+
     private sealed class FakePdfDocumentHost : IPdfDocumentHost
     {
         public FakePdfDocumentHost(int pageCount)
