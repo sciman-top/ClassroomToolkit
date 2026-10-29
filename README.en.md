@@ -175,7 +175,7 @@ src/ClassroomToolkit.App          WPF UI, composition root, window topology & or
 src/ClassroomToolkit.Application  Use cases, port definitions, and cross-domain coordinators
 src/ClassroomToolkit.Domain       Pure entities, roll-call algorithms, contracts & invariants
 src/ClassroomToolkit.Services     Runtime bridges, input devices, speech synthesizer
-src/ClassroomToolkit.Infra        Workbook codecs, configuration stores, SQLite adapters
+src/ClassroomToolkit.Infra        Workbook codecs, configuration stores & atomic persistence
 src/ClassroomToolkit.Interop      Win32 / COM / WPS presentation classifiers & fault containment
 tests/ClassroomToolkit.Tests      3,000+ automated regression & architecture dependency tests
 ```

@@ -107,52 +107,6 @@ public static class RollStateSerializer
         }
     }
 
-    public static bool TryReadWorkbookMetadata(
-        string? json,
-        out long? revision,
-        out DateTime? updatedAtUtc)
-    {
-        revision = null;
-        updatedAtUtc = null;
-        if (string.IsNullOrWhiteSpace(json))
-        {
-            return false;
-        }
-
-        try
-        {
-            using var document = JsonDocument.Parse(json);
-            var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object)
-            {
-                return false;
-            }
-
-            if (root.TryGetProperty("revision", out var revisionNode)
-                && revisionNode.ValueKind == JsonValueKind.Number
-                && revisionNode.TryGetInt64(out var parsedRevision))
-            {
-                revision = parsedRevision;
-            }
-
-            if (root.TryGetProperty("updatedAtUtc", out var updatedAtNode)
-                && updatedAtNode.ValueKind == JsonValueKind.String
-                && DateTime.TryParse(
-                    updatedAtNode.GetString(),
-                    null,
-                    System.Globalization.DateTimeStyles.RoundtripKind,
-                    out var parsedUpdatedAt))
-            {
-                updatedAtUtc = parsedUpdatedAt.ToUniversalTime();
-            }
-
-            return revision.HasValue || updatedAtUtc.HasValue;
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
-    }
 
     private static ClassRollState CloneWithVersion(ClassRollState state, string version)
     {

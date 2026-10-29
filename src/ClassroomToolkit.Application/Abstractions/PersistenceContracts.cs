@@ -2,19 +2,6 @@ using ClassroomToolkit.Domain.Models;
 
 namespace ClassroomToolkit.Application.Abstractions;
 
-public interface IInkHistoryStoreBridge
-{
-    InkHistoryLoadResult LoadOrCreate(string sourcePath, int pageIndex);
-    bool Save(string sourcePath, int pageIndex, string? strokesJson);
-}
-
-public sealed record InkHistoryLoadResult(
-    string SourcePath,
-    int PageIndex,
-    string? StrokesJson,
-    bool CreatedTemplate,
-    DateTime? UpdatedAtUtc = null);
-
 public interface ISettingsDocumentStore
 {
     bool IsOverwriteBlocked => false;

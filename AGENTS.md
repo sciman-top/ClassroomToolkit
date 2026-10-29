@@ -5,6 +5,7 @@
 **最后更新**: 2026-10-26
 
 ## 1. 当前落点与目标归宿
+- source of truth：`ClassroomToolkit.sln`、运行时代码与兼容性测试；\n- entrypoint：`src/ClassroomToolkit.App` 启动路径；
 - 当前落点：`ClassroomToolkit.sln` 是课堂教学工具主解决方案，现有 WPF、Interop、配置与数据兼容是运行真相。
 - 目标归宿：持续交付课堂可用、可降级、可恢复的教师桌面工具，不以重构破坏既有用户数据和操作路径。
 - 当前 issue、发布状态和课堂验收从当前代码、配置与入口文档 fresh read；根规则不固化完成数或机器状态。
