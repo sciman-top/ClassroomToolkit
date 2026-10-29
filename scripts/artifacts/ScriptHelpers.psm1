@@ -71,7 +71,10 @@ function Resolve-ReleaseSourceCommit {
         "$ResolvedSourceCommit^{commit}"
     }
 
-    $commit = (& git rev-parse --verify --end-of-options $commitRef).Trim()
+    # 先判退出码再 Trim：rev-parse 对无效 ref 输出为空，StrictMode 下先 Trim 会抛
+    # "cannot call method on null"，淹没下方预期的解析失败消息。
+    $revParseOutput = & git rev-parse --verify --end-of-options $commitRef
+    $commit = if ($LASTEXITCODE -eq 0 -and $revParseOutput) { $revParseOutput.Trim() } else { "" }
     if ($LASTEXITCODE -ne 0 -or $commit -notmatch '^[0-9a-f]{40}$') {
         throw "Source reference does not resolve to a commit: $commitRef"
     }
