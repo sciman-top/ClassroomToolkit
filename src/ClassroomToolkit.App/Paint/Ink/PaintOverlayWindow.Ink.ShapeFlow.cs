@@ -21,7 +21,6 @@ public partial class PaintOverlayWindow
         }
 
         _activeInkOperationHistory = PushHistory();
-        CaptureStrokeContext();
         _shapeStart = position;
         EnsureActiveShapePreview();
         if (_activeShape == null)
@@ -138,7 +137,6 @@ public partial class PaintOverlayWindow
         if (!_triangleAnchorSet)
         {
             _activeInkOperationHistory = PushHistory();
-            CaptureStrokeContext();
             _trianglePoint1 = position;
             _triangleAnchorSet = true;
         }

@@ -16,7 +16,6 @@ public partial class PaintOverlayWindow
             return;
         }
         _activeInkOperationHistory = PushHistory();
-        CaptureStrokeContext();
         _strokeInProgress = true;
         _activeBrushStrokeUsesCrossPageContinuation = false;
         var color = EffectiveBrushColor();

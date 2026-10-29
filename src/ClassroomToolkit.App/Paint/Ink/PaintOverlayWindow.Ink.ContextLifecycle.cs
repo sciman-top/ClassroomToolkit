@@ -7,11 +7,6 @@ namespace ClassroomToolkit.App.Paint;
 
 public partial class PaintOverlayWindow
 {
-    private void CaptureStrokeContext()
-    {
-        _ = _pendingInkContextCheck;
-    }
-
     private void CommitStroke(InkStrokeData stroke)
     {
         _inkStrokes.Add(stroke);

@@ -135,19 +135,9 @@ public sealed partial class InkExportService
 
         var rawStrokes = inkDoc?.Pages.FirstOrDefault(p => p.PageIndex == 1)?.Strokes
                       ?? inkDoc?.Pages.FirstOrDefault()?.Strokes;
-        var strokes = AdaptStrokesForBackground(rawStrokes, background, fallbackScale: 1.0);
 
-        BitmapSource outputBitmap;
-        if (strokes.Count > 0)
-        {
-            outputBitmap = CompositeImage(background, strokes);
-        }
-        else
-        {
-            // Even if no ink, still export (user request: export all pages including without ink)
-            outputBitmap = background;
-        }
-
+        // 指纹只依赖原图/原始笔画/选项，先于合成判定：命中跳过时免付一次整页 CompositeImage
+        //（与 PDF 分页导出的先查后合成顺序一致）。
         var exportDir = GetExportDirectory(sourcePath);
         Directory.CreateDirectory(exportDir);
         var manifest = InkExportManifestUtilities.LoadExportManifest(exportDir);
@@ -159,6 +149,18 @@ public sealed partial class InkExportService
             result.OutputPaths.Add(outputPath);
             result.SkippedCount++;
             return;
+        }
+
+        var strokes = AdaptStrokesForBackground(rawStrokes, background, fallbackScale: 1.0);
+        BitmapSource outputBitmap;
+        if (strokes.Count > 0)
+        {
+            outputBitmap = CompositeImage(background, strokes);
+        }
+        else
+        {
+            // Even if no ink, still export (user request: export all pages including without ink)
+            outputBitmap = background;
         }
 
         SaveImage(outputBitmap, outputPath, options);

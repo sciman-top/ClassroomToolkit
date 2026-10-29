@@ -161,6 +161,27 @@ internal class MarkerBrushRenderer : IBrushRenderer
     private GeometryGroup? _previewBaseGeometry;
     private int _previewBasePointCount;
     private int _previewBaseSourcePointsBuilt;
+
+    /// <summary>
+    /// 已烘焙进 <see cref="_previewBaseGeometry"/> 的各块末端点索引（_points 坐标、排他）。
+    /// 抬笔终稿按这些边界整块替换头/尾块，避免未收锋块在并集下遮蔽收锋片。
+    /// </summary>
+    private readonly List<int> _previewBaseChunkEndIndices = new();
+
+    /// <summary>
+    /// 收锋施加边。分块/尾窗构建各自是子区间，对其独立整段收锋会把每
+    /// PreviewBaseRefreshStride 点一个的周期性凹带烧进预览与终稿；只有
+    /// 全笔两端（真实起笔/收笔）才允许施加对应边的收锋，收锋长度按全笔弧长。
+    /// </summary>
+    [Flags]
+    private enum MarkerTaperEdges
+    {
+        None = 0,
+        Start = 1,
+        End = 2,
+        Both = Start | End
+    }
+
     private SolidColorBrush? _cachedRenderBrush;
     private int _cachedRenderColorKey = int.MinValue;
     private readonly List<WpfPoint> _ribbonLeftBuffer = new();
@@ -221,6 +242,7 @@ internal class MarkerBrushRenderer : IBrushRenderer
         _previewBaseGeometry = null;
         _previewBasePointCount = 0;
         _previewBaseSourcePointsBuilt = 0;
+        _previewBaseChunkEndIndices.Clear();
         MarkGeometryDirty();
     }
 
@@ -320,30 +342,18 @@ internal class MarkerBrushRenderer : IBrushRenderer
             return _cachedGeometry;
         }
 
-        // 抬笔最终几何复用书写期预览的基座+尾窗组合：与教师所见画面一致（消除切换跳变），
+        // 抬笔最终几何复用书写期预览的基座组合：与教师所见画面一致（消除切换跳变），
         // 且超长笔画不再在抬笔一帧内对全部点逐段 widen 造成 O(n) hitch。
-        // 基座未建立（短笔画）时保持原全量构建。
+        // 头/尾收锋片按全局弧长在抬笔时补齐（分块基座一律不收锋，见 ComposeFinalGeometryFromPreviewBase）；
+        // 基座未建立（短笔画）或边界覆盖退化时回落原全量构建。
         if (_previewBaseGeometry != null && _previewBasePointCount > 0)
         {
-            var tail = BuildPreviewGeometryForRange(Math.Max(0, _previewBasePointCount - 3), _points.Count);
             if (_previewBaseGeometry.CanFreeze)
             {
                 _previewBaseGeometry.Freeze();
             }
 
-            var combined = new GeometryGroup { FillRule = FillRule.Nonzero };
-            combined.Children.Add(_previewBaseGeometry);
-            if (tail != null)
-            {
-                combined.Children.Add(tail);
-            }
-
-            if (combined.CanFreeze)
-            {
-                combined.Freeze();
-            }
-
-            _cachedGeometry = combined;
+            _cachedGeometry = ComposeFinalGeometryFromPreviewBase() ?? BuildStrokeGeometryCore();
         }
         else
         {
@@ -352,6 +362,121 @@ internal class MarkerBrushRenderer : IBrushRenderer
 
         _cacheDirty = false;
         return _cachedGeometry;
+    }
+
+    // 抬笔终稿 = 头片(仅起锋) ∪ 中段基座块(无锋) ∪ 尾片(仅收锋)。
+    // 块级整段收锋会叠加成周期性宽度凹带并经序列化落盘，故块构建一律不收锋；
+    // 头/尾片在此按全笔弧长收锋补齐。替换边界必须落在块边界：收锋片弧长 ≥ 收锋长度，
+    // 保证边界处已是全宽，与相邻未收锋块在 Nonzero 并集下无缝衔接。
+    private GeometryGroup? ComposeFinalGeometryFromPreviewBase()
+    {
+        var ends = _previewBaseChunkEndIndices;
+        if (_previewBaseGeometry == null || ends.Count == 0)
+        {
+            return null;
+        }
+
+        int count = _points.Count;
+        var distances = BuildSourcePrefixArcLengths();
+        double globalExtent = distances[count - 1];
+        if (globalExtent <= 0.01)
+        {
+            return null;
+        }
+
+        double maxTaper = _baseSize * _config.MaxTaperLengthFactor;
+        double taperLength = Math.Min(globalExtent * _config.TaperLengthRatio, maxTaper);
+        if (taperLength <= 0.1)
+        {
+            // 收锋长度可忽略：退化为旧基座+尾窗组合。
+            var tailOnly = BuildPreviewGeometryForRange(Math.Max(0, _previewBasePointCount - 3), count);
+            var plain = new GeometryGroup { FillRule = FillRule.Nonzero };
+            plain.Children.Add(_previewBaseGeometry);
+            if (tailOnly != null)
+            {
+                plain.Children.Add(tailOnly);
+            }
+
+            if (plain.CanFreeze)
+            {
+                plain.Freeze();
+            }
+
+            return plain;
+        }
+
+        // 头部切点：第一个累计弧长 ≥ 收锋长度的块末端；不足（收锋长于全部基座块）则退化回落。
+        int headChunkCut = -1;
+        for (int i = 0; i < ends.Count; i++)
+        {
+            if (distances[Math.Min(ends[i], count) - 1] >= taperLength)
+            {
+                headChunkCut = i;
+                break;
+            }
+        }
+
+        if (headChunkCut < 0)
+        {
+            return null;
+        }
+
+        // 尾部切点：最后一个"起点到笔尾弧长 ≥ 收锋长度"的块起点；与头部切点重叠则退化回落。
+        int tailChunkStart = -1;
+        for (int i = ends.Count - 1; i >= 0; i--)
+        {
+            int chunkStart = i == 0 ? 0 : Math.Max(0, ends[i - 1] - 3);
+            if (distances[count - 1] - distances[Math.Min(chunkStart, count - 1)] >= taperLength)
+            {
+                tailChunkStart = chunkStart;
+                break;
+            }
+        }
+
+        int headEnd = ends[headChunkCut];
+        if (tailChunkStart < 0 || headEnd > tailChunkStart)
+        {
+            return null;
+        }
+
+        var head = BuildPreviewGeometryForRange(0, headEnd, MarkerTaperEdges.Start, globalExtent);
+        var tail = BuildPreviewGeometryForRange(tailChunkStart, count, MarkerTaperEdges.End, globalExtent);
+        if (head == null || tail == null)
+        {
+            return null;
+        }
+
+        var combined = new GeometryGroup { FillRule = FillRule.Nonzero };
+        for (int i = 0; i < ends.Count; i++)
+        {
+            int chunkStart = i == 0 ? 0 : Math.Max(0, ends[i - 1] - 3);
+            if (i <= headChunkCut || chunkStart >= tailChunkStart)
+            {
+                continue;
+            }
+
+            combined.Children.Add(_previewBaseGeometry.Children[i]);
+        }
+
+        combined.Children.Add(head);
+        combined.Children.Add(tail);
+        if (combined.CanFreeze)
+        {
+            combined.Freeze();
+        }
+
+        return combined;
+    }
+
+    private double[] BuildSourcePrefixArcLengths()
+    {
+        var distances = new double[_points.Count];
+        for (int i = 1; i < _points.Count; i++)
+        {
+            distances[i] = distances[i - 1] + (_points[i].Position - _points[i - 1].Position).Length;
+        }
+
+        return distances;
     }
 
     /// <summary>
@@ -389,6 +514,7 @@ internal class MarkerBrushRenderer : IBrushRenderer
         _previewBaseGeometry = null;
         _previewBasePointCount = 0;
         _previewBaseSourcePointsBuilt = 0;
+        _previewBaseChunkEndIndices.Clear();
         MarkGeometryDirty();
     }
 
@@ -449,7 +575,8 @@ internal class MarkerBrushRenderer : IBrushRenderer
         {
             _previewBaseGeometry = null;
             _previewBasePointCount = 0;
-            preview = BuildPreviewGeometryFromPoints(_points);
+            _previewBaseChunkEndIndices.Clear();
+            preview = BuildPreviewGeometryFromPoints(_points, MarkerTaperEdges.Both, taperExtentLength: null);
         }
         else
         {
@@ -461,6 +588,7 @@ internal class MarkerBrushRenderer : IBrushRenderer
             {
                 _previewBaseGeometry = new GeometryGroup { FillRule = FillRule.Nonzero };
                 _previewBasePointCount = 0;
+                _previewBaseChunkEndIndices.Clear();
             }
 
             if (_previewBasePointCount == 0
@@ -469,9 +597,12 @@ internal class MarkerBrushRenderer : IBrushRenderer
                 int appendStart = _previewBasePointCount == 0
                     ? 0
                     : Math.Max(0, _previewBasePointCount - 3);
-                var stableChunk = BuildPreviewGeometryForRange(appendStart, basePointCount);
+                // 分块只承担几何：整段收锋会让每块首尾各收一次（周期性凹带），
+                // 起锋/收锋由抬笔终稿的头/尾片按全笔弧长统一补齐。
+                var stableChunk = BuildPreviewGeometryForRange(appendStart, basePointCount, MarkerTaperEdges.None);
                 _previewBaseSourcePointsBuilt += basePointCount - appendStart;
                 _previewBasePointCount = basePointCount;
+                _previewBaseChunkEndIndices.Add(basePointCount);
                 if (stableChunk != null)
                 {
                     if (stableChunk.CanFreeze)
@@ -483,7 +614,7 @@ internal class MarkerBrushRenderer : IBrushRenderer
             }
 
             int tailStart = Math.Max(0, _previewBasePointCount - 3);
-            var tailGeometry = BuildPreviewGeometryForRange(tailStart, _points.Count);
+            var tailGeometry = BuildPreviewGeometryForRange(tailStart, _points.Count, MarkerTaperEdges.End);
             if (_previewBaseGeometry != null && tailGeometry != null)
             {
                 var group = new GeometryGroup { FillRule = FillRule.Nonzero };
@@ -515,10 +646,14 @@ internal class MarkerBrushRenderer : IBrushRenderer
 
     private Geometry? BuildSegmentGeometry()
     {
-        return BuildSegmentGeometryFromPoints(_points);
+        return BuildSegmentGeometryFromPoints(_points, MarkerTaperEdges.Both, taperExtentLength: null);
     }
 
-    private Geometry? BuildPreviewGeometryForRange(int startInclusive, int endExclusive)
+    private Geometry? BuildPreviewGeometryForRange(
+        int startInclusive,
+        int endExclusive,
+        MarkerTaperEdges taperEdges = MarkerTaperEdges.Both,
+        double? taperExtentLength = null)
     {
         int start = Math.Clamp(startInclusive, 0, _points.Count);
         int end = Math.Clamp(endExclusive, start, _points.Count);
@@ -530,7 +665,8 @@ internal class MarkerBrushRenderer : IBrushRenderer
 
         // 尾窗重建在书写期间每个采样点都会执行：GetRange 会把整段点列拷贝进新 List，
         // 换成零分配的区间视图（下游全部按下标访问）。
-        return BuildPreviewGeometryFromPoints(new MarkerPointRangeView(_points, start, count));
+        return BuildPreviewGeometryFromPoints(
+            new MarkerPointRangeView(_points, start, count), taperEdges, taperExtentLength);
     }
 
     /// <summary>
@@ -563,14 +699,20 @@ internal class MarkerBrushRenderer : IBrushRenderer
         IEnumerator IEnumerable.GetEnumerator() => ((IEnumerable<MarkerPoint>)this).GetEnumerator();
     }
 
-    private Geometry? BuildPreviewGeometryFromPoints(IReadOnlyList<MarkerPoint> sourcePoints)
+    private Geometry? BuildPreviewGeometryFromPoints(
+        IReadOnlyList<MarkerPoint> sourcePoints,
+        MarkerTaperEdges taperEdges,
+        double? taperExtentLength)
     {
         return _renderMode == MarkerRenderMode.Ribbon
-            ? BuildRibbonGeometryFromPoints(sourcePoints)
-            : BuildSegmentGeometryFromPoints(sourcePoints);
+            ? BuildRibbonGeometryFromPoints(sourcePoints, taperEdges, taperExtentLength)
+            : BuildSegmentGeometryFromPoints(sourcePoints, taperEdges, taperExtentLength);
     }
 
-    private Geometry? BuildSegmentGeometryFromPoints(IReadOnlyList<MarkerPoint> sourcePoints)
+    private Geometry? BuildSegmentGeometryFromPoints(
+        IReadOnlyList<MarkerPoint> sourcePoints,
+        MarkerTaperEdges taperEdges,
+        double? taperExtentLength)
     {
         if (sourcePoints.Count == 0)
         {
@@ -584,7 +726,7 @@ internal class MarkerBrushRenderer : IBrushRenderer
             return circle;
         }
 
-        var samples = BuildSmoothSamples(sourcePoints);
+        var samples = BuildSmoothSamples(sourcePoints, taperEdges, taperExtentLength);
         if (samples.Count < 2)
         {
             var point = sourcePoints[0];
@@ -653,12 +795,15 @@ internal class MarkerBrushRenderer : IBrushRenderer
 
     private Geometry? BuildRibbonGeometry()
     {
-        return BuildRibbonGeometryFromPoints(_points);
+        return BuildRibbonGeometryFromPoints(_points, MarkerTaperEdges.Both, taperExtentLength: null);
     }
 
-    private Geometry? BuildRibbonGeometryFromPoints(IReadOnlyList<MarkerPoint> sourcePoints)
+    private Geometry? BuildRibbonGeometryFromPoints(
+        IReadOnlyList<MarkerPoint> sourcePoints,
+        MarkerTaperEdges taperEdges,
+        double? taperExtentLength)
     {
-        var samples = BuildSmoothSamples(sourcePoints);
+        var samples = BuildSmoothSamples(sourcePoints, taperEdges, taperExtentLength);
         if (samples.Count == 0)
         {
             return null;
@@ -784,6 +929,14 @@ internal class MarkerBrushRenderer : IBrushRenderer
 
     private List<MarkerPoint> BuildSmoothSamples(IReadOnlyList<MarkerPoint> sourcePoints)
     {
+        return BuildSmoothSamples(sourcePoints, MarkerTaperEdges.Both, taperExtentLength: null);
+    }
+
+    private List<MarkerPoint> BuildSmoothSamples(
+        IReadOnlyList<MarkerPoint> sourcePoints,
+        MarkerTaperEdges taperEdges,
+        double? taperExtentLength)
+    {
         var samples = new List<MarkerPoint>();
         if (sourcePoints.Count == 0)
         {
@@ -820,7 +973,7 @@ internal class MarkerBrushRenderer : IBrushRenderer
         }
 
         SmoothSampleWidths(samples);
-        ApplyTaper(samples);
+        ApplyTaper(samples, taperEdges, taperExtentLength);
         return samples;
     }
 
@@ -900,9 +1053,9 @@ internal class MarkerBrushRenderer : IBrushRenderer
         }
     }
 
-    private void ApplyTaper(List<MarkerPoint> samples)
+    private void ApplyTaper(List<MarkerPoint> samples, MarkerTaperEdges edges, double? extentLength)
     {
-        if (samples.Count < 2)
+        if (samples.Count < 2 || edges == MarkerTaperEdges.None)
         {
             return;
         }
@@ -916,7 +1069,8 @@ internal class MarkerBrushRenderer : IBrushRenderer
             return;
         }
         double maxTaper = _baseSize * _config.MaxTaperLengthFactor;
-        double taperLength = Math.Min(total * _config.TaperLengthRatio, maxTaper);
+        // extentLength 为全笔弧长（抬笔头/尾片按全局口径收锋）；缺省按本区间总长（全量构建）。
+        double taperLength = Math.Min((extentLength ?? total) * _config.TaperLengthRatio, maxTaper);
         if (taperLength <= 0.1)
         {
             return;
@@ -931,18 +1085,20 @@ internal class MarkerBrushRenderer : IBrushRenderer
             distances[i] = accumulated;
         }
 
+        bool taperStart = (edges & MarkerTaperEdges.Start) != 0;
+        bool taperEnd = (edges & MarkerTaperEdges.End) != 0;
         for (int i = 0; i < samples.Count; i++)
         {
             double startDist = distances[i];
             double endDist = total - distances[i];
             double width = samples[i].Width;
 
-            if (startDist < taperLength)
+            if (taperStart && startDist < taperLength)
             {
                 double t = Smoothstep(startDist / taperLength);
                 width *= Lerp(_config.StartTaperFactor, 1.0, t);
             }
-            if (endDist < taperLength)
+            if (taperEnd && endDist < taperLength)
             {
                 double t = Smoothstep(endDist / taperLength);
                 width *= Lerp(_config.EndTaperFactor, 1.0, t);
