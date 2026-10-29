@@ -196,13 +196,23 @@ public sealed partial class WpsSlideshowNavigationHook
                     }
                 }
             },
-            ex => InteropHookDiagnostics.RecordCallbackException(
-                component: "WpsNavHook",
-                source: $"{source}_async",
-                ex,
-                ref _callbackExceptionCount,
-                ref _lastExceptionLogTick,
-                ExceptionLogIntervalMs));
+            ex =>
+            {
+                // 队列失败（queue-failed）时 action 不会执行，其 finally 的在途复位不会发生；
+                // 不在此复位会让 _inFlightWheelDirection 永久非零，此后所有滚轮导航被静默吞掉。
+                if (string.Equals(source, "wheel", StringComparison.Ordinal))
+                {
+                    Interlocked.Exchange(ref _inFlightWheelDirection, 0);
+                }
+
+                InteropHookDiagnostics.RecordCallbackException(
+                    component: "WpsNavHook",
+                    source: $"{source}_async",
+                    ex,
+                    ref _callbackExceptionCount,
+                    ref _lastExceptionLogTick,
+                    ExceptionLogIntervalMs);
+            });
     }
 
     private static IntPtr CaptureForegroundWindow()

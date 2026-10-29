@@ -122,8 +122,7 @@ public sealed class Win32InputSender : IInputSender
     {
         foreach (var mod in EnumerateModifiers(modifiers))
         {
-            var msg = isKeyDown ? NativeMethods.WmKeyDown : NativeMethods.WmKeyUp;
-            if (!NativeMethods.PostMessage(hwnd, msg, (IntPtr)mod, BuildKeyLParam(mod, !isKeyDown)))
+            if (!PostModifierMessage(hwnd, mod, isKeyDown))
             {
                 Debug.WriteLine($"[Win32InputSender] PostMessage modifier failed: hwnd={hwnd}, key={mod}, isDown={isKeyDown}, lastError={Marshal.GetLastWin32Error()}");
                 return false;
@@ -137,14 +136,33 @@ public sealed class Win32InputSender : IInputSender
     {
         foreach (var mod in modifiers)
         {
-            var msg = isKeyDown ? NativeMethods.WmKeyDown : NativeMethods.WmKeyUp;
-            if (!NativeMethods.PostMessage(hwnd, msg, (IntPtr)mod, BuildKeyLParam(mod, !isKeyDown)))
+            if (!PostModifierMessage(hwnd, mod, isKeyDown))
             {
                 Debug.WriteLine($"[Win32InputSender] PostMessage applied modifier release failed: hwnd={hwnd}, key={mod}, isDown={isKeyDown}, lastError={Marshal.GetLastWin32Error()}");
                 return false;
             }
         }
         return true;
+    }
+
+    private static bool PostModifierMessage(IntPtr hwnd, VirtualKey mod, bool isKeyDown)
+    {
+        var msg = isKeyDown ? NativeMethods.WmKeyDown : NativeMethods.WmKeyUp;
+        var lParam = BuildKeyLParam(mod, !isKeyDown);
+        if (NativeMethods.PostMessage(hwnd, msg, (IntPtr)mod, lParam))
+        {
+            return true;
+        }
+
+        // 释放方向失败会让目标应用维持逻辑卡键，直到用户物理敲一次该修饰键；
+        // 消息队列满是瞬态故障，对释放方向重试一次。
+        if (!isKeyDown)
+        {
+            Thread.Sleep(1);
+            return NativeMethods.PostMessage(hwnd, msg, (IntPtr)mod, lParam);
+        }
+
+        return false;
     }
 
     private static IEnumerable<VirtualKey> EnumerateModifiers(KeyModifiers modifiers)

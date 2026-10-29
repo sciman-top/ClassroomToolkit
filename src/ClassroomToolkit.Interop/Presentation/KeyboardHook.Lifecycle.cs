@@ -17,35 +17,47 @@ public sealed partial class KeyboardHook
             return;
         }
 
-        const int maxRetries = 3;
-        for (var attempt = 0; attempt < maxRetries; attempt++)
+        if (Interlocked.CompareExchange(ref _startInProgress, 1, 0) != 0)
         {
-            if (_disposed)
-            {
-                Stop();
-                return;
-            }
-
-            _hookId = SetHook(_hookProc);
-            if (_hookId != IntPtr.Zero)
-            {
-                LastError = 0;
-                _acceptEvents = true;
-                RefreshModifierState();
-                return;
-            }
-
-            LastError = Marshal.GetLastWin32Error();
-            if (attempt < maxRetries - 1)
-            {
-                var delayMs = 50 * (1 << attempt); // Exponential backoff: 50, 100, 200 ms.
-                // 不用 ConfigureAwait(false)：WH_KEYBOARD_LL 要求安装线程持续泵消息，
-                // 回到调用方上下文（UI 线程）安装才能收到回调；线程池线程会静默失效。
-                await Task.Delay(delayMs);
-            }
+            return;
         }
 
-        Debug.WriteLine($"[KeyboardHook] Start failed with error={LastError}");
+        try
+        {
+            const int maxRetries = 3;
+            for (var attempt = 0; attempt < maxRetries; attempt++)
+            {
+                if (_disposed)
+                {
+                    Stop();
+                    return;
+                }
+
+                _hookId = SetHook(_hookProc);
+                if (_hookId != IntPtr.Zero)
+                {
+                    LastError = 0;
+                    _acceptEvents = true;
+                    RefreshModifierState();
+                    return;
+                }
+
+                LastError = Marshal.GetLastWin32Error();
+                if (attempt < maxRetries - 1)
+                {
+                    var delayMs = 50 * (1 << attempt); // Exponential backoff: 50, 100, 200 ms.
+                    // 不用 ConfigureAwait(false)：WH_KEYBOARD_LL 要求安装线程持续泵消息，
+                    // 回到调用方上下文（UI 线程）安装才能收到回调；线程池线程会静默失效。
+                    await Task.Delay(delayMs);
+                }
+            }
+
+            Debug.WriteLine($"[KeyboardHook] Start failed with error={LastError}");
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _startInProgress, 0);
+        }
     }
 
     public void Stop()

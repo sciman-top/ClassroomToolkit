@@ -112,6 +112,8 @@ public sealed partial class WpsSlideshowNavigationHook
             SetAuthorizedInputWindows(null);
             SetSuppressedKeyboardKeys(null);
             Interlocked.Increment(ref _dispatchGeneration);
+            // 停止后在途标记已无意义：不清零会让重启后的钩子把首个滚轮刻度误判为"在途"而吞掉。
+            Interlocked.Exchange(ref _inFlightWheelDirection, 0);
 
             var unhookFailed = false;
             var lastUnhookError = 0;

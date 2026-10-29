@@ -12,6 +12,10 @@ public sealed partial class KeyboardHook : IKeyboardHookHandle
 
     private readonly HookProc _hookProc;
     private IntPtr _hookId;
+
+    // 实例级并发 Start 防护：无守卫时双重安装会覆盖 _hookId，并把首个钩子句柄
+    // 泄漏到 finalizer（公共 API 面，调用方不受仓库内单线程约定保护）。
+    private int _startInProgress;
     private bool _leftShiftDown;
     private bool _rightShiftDown;
     private bool _leftCtrlDown;
