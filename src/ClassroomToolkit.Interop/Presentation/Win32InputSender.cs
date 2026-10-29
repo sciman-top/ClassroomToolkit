@@ -155,10 +155,9 @@ public sealed class Win32InputSender : IInputSender
         }
 
         // 释放方向失败会让目标应用维持逻辑卡键，直到用户物理敲一次该修饰键；
-        // 消息队列满是瞬态故障，对释放方向重试一次。
+        // 立即重试一次（源码契约禁止阻塞 sleep，队列满为瞬态故障）。
         if (!isKeyDown)
         {
-            Thread.Sleep(1);
             return NativeMethods.PostMessage(hwnd, msg, (IntPtr)mod, lParam);
         }
 
