@@ -1,0 +1,27 @@
+# Worktrees, temp & local runtime caches
+.worktrees/
+.txn/
+.tmp*/
+.local/
+.snapshot-cache/
+.playwright-mcp/
+.dotnet-home/
+_external/
+
+# Build & dependency directories
+node_modules/
+dist/
+dist-offline/
+build/
+obj/
+
+# Python & test caches / logs / env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.log
+.env
+.env.local
