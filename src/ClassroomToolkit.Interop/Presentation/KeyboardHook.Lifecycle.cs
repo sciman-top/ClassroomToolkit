@@ -27,22 +27,34 @@ public sealed partial class KeyboardHook
             const int maxRetries = 3;
             for (var attempt = 0; attempt < maxRetries; attempt++)
             {
-                if (_disposed)
+                var installed = false;
+                lock (_lifecycleSync)
                 {
-                    Stop();
-                    return;
+                    if (_disposed)
+                    {
+                        StopUnsafe();
+                        return;
+                    }
+
+                    _hookId = SetHook(_hookProc);
+                    if (_hookId != IntPtr.Zero)
+                    {
+                        LastError = 0;
+                        _acceptEvents = true;
+                        installed = true;
+                    }
+                    else
+                    {
+                        LastError = Marshal.GetLastWin32Error();
+                    }
                 }
 
-                _hookId = SetHook(_hookProc);
-                if (_hookId != IntPtr.Zero)
+                if (installed)
                 {
-                    LastError = 0;
-                    _acceptEvents = true;
                     RefreshModifierState();
                     return;
                 }
 
-                LastError = Marshal.GetLastWin32Error();
                 if (attempt < maxRetries - 1)
                 {
                     var delayMs = 50 * (1 << attempt); // Exponential backoff: 50, 100, 200 ms.
@@ -61,6 +73,14 @@ public sealed partial class KeyboardHook
     }
 
     public void Stop()
+    {
+        lock (_lifecycleSync)
+        {
+            StopUnsafe();
+        }
+    }
+
+    private void StopUnsafe()
     {
         _acceptEvents = false;
         BindingTriggered = null;
@@ -96,14 +116,20 @@ public sealed partial class KeyboardHook
 
     public void Dispose()
     {
-        if (_disposed && _hookId == IntPtr.Zero)
+        var suppressFinalize = false;
+        lock (_lifecycleSync)
         {
-            return;
+            if (_disposed && _hookId == IntPtr.Zero)
+            {
+                return;
+            }
+
+            _disposed = true;
+            StopUnsafe();
+            suppressFinalize = _hookId == IntPtr.Zero;
         }
 
-        _disposed = true;
-        Stop();
-        if (_hookId == IntPtr.Zero)
+        if (suppressFinalize)
         {
             GC.SuppressFinalize(this);
         }

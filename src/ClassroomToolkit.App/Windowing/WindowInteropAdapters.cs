@@ -94,6 +94,7 @@ internal sealed class NativeWindowStyleInteropAdapter : IWindowStyleInteropAdapt
 {
     public bool TryGetWindowLong(IntPtr hwnd, int index, out int style, out int errorCode)
     {
+        Marshal.SetLastPInvokeError(0);
         style = NativeMethods.GetWindowLong(hwnd, index);
         errorCode = Marshal.GetLastPInvokeError();
         return IsCallSuccessful(style, errorCode);
@@ -101,6 +102,7 @@ internal sealed class NativeWindowStyleInteropAdapter : IWindowStyleInteropAdapt
 
     public bool TrySetWindowLong(IntPtr hwnd, int index, int value, out int errorCode)
     {
+        Marshal.SetLastPInvokeError(0);
         var previous = NativeMethods.SetWindowLong(hwnd, index, value);
         errorCode = Marshal.GetLastPInvokeError();
         return IsCallSuccessful(previous, errorCode);

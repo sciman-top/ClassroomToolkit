@@ -80,4 +80,12 @@ public sealed class WindowPlacementExecutorTests
             return step.Success;
         }
     }
+
+    [Fact]
+    public void ResolveDimension_ShouldHandleNaNAndPreferPositiveActualSize()
+    {
+        WindowPlacementHelper.ResolveDimension(actualDimension: 320, explicitDimension: double.NaN).Should().Be(320);
+        WindowPlacementHelper.ResolveDimension(actualDimension: 0, explicitDimension: double.NaN).Should().Be(0);
+        WindowPlacementHelper.ResolveDimension(actualDimension: 0, explicitDimension: 240).Should().Be(240);
+    }
 }

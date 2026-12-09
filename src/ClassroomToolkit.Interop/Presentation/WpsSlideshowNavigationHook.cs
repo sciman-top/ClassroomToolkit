@@ -19,12 +19,10 @@ public sealed partial class WpsSlideshowNavigationHook : IDisposable
     private readonly HookProc _mouseProc;
     private readonly Action<string, Action, Action<Exception>?> _queueBackgroundWork;
     private readonly object _lifecycleSync = new();
-    private readonly object _suppressedKeyboardKeysSync = new();
-    private readonly object _authorizedInputWindowsSync = new();
     private IntPtr _keyboardHook;
     private IntPtr _mouseHook;
-    private HashSet<VirtualKey> _suppressedKeyboardKeys = [];
-    private HashSet<IntPtr> _authorizedInputWindows = [];
+    private volatile HashSet<VirtualKey> _suppressedKeyboardKeys = [];
+    private volatile HashSet<IntPtr> _authorizedInputWindows = [];
     private volatile bool _interceptEnabled;
     private volatile bool _blockOnly;
     private volatile bool _interceptKeyboard = true;
@@ -102,24 +100,18 @@ public sealed partial class WpsSlideshowNavigationHook : IDisposable
 
     public void SetAuthorizedInputWindows(IEnumerable<IntPtr>? windows)
     {
-        lock (_authorizedInputWindowsSync)
-        {
-            _authorizedInputWindows = windows?
-                .Where(window => window != IntPtr.Zero)
-                .ToHashSet()
-                ?? [];
-        }
+        _authorizedInputWindows = windows?
+            .Where(window => window != IntPtr.Zero)
+            .ToHashSet()
+            ?? [];
     }
 
     public void SetSuppressedKeyboardKeys(IEnumerable<VirtualKey>? keys)
     {
-        lock (_suppressedKeyboardKeysSync)
-        {
-            _suppressedKeyboardKeys = keys?
-                .Where(key => key != VirtualKey.None)
-                .ToHashSet()
-                ?? [];
-        }
+        _suppressedKeyboardKeys = keys?
+            .Where(key => key != VirtualKey.None)
+            .ToHashSet()
+            ?? [];
     }
 
     private bool IsActiveUnsafe()
@@ -129,10 +121,7 @@ public sealed partial class WpsSlideshowNavigationHook : IDisposable
 
     private bool IsKeyboardKeySuppressed(VirtualKey key)
     {
-        lock (_suppressedKeyboardKeysSync)
-        {
-            return _suppressedKeyboardKeys.Contains(key);
-        }
+        return _suppressedKeyboardKeys.Contains(key);
     }
 
     private bool IsAuthorizedInputForeground()
@@ -148,9 +137,6 @@ public sealed partial class WpsSlideshowNavigationHook : IDisposable
             return false;
         }
 
-        lock (_authorizedInputWindowsSync)
-        {
-            return _authorizedInputWindows.Contains(foregroundWindow);
-        }
+        return _authorizedInputWindows.Contains(foregroundWindow);
     }
 }

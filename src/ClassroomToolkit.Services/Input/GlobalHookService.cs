@@ -16,7 +16,7 @@ public class GlobalHookService : IDisposable
     private const int StopRetryCount = 3;
 
     private readonly object _syncRoot = new();
-    private readonly List<IKeyboardHookHandle> _activeHooks = new();
+    private readonly List<(IKeyboardHookHandle Hook, Action<KeyBinding>? Callback)> _activeHooks = new();
     private bool _disposed;
     private int _registrationGeneration;
 
@@ -144,7 +144,7 @@ public class GlobalHookService : IDisposable
                 return false;
             }
 
-            if (!TryTrackActiveHooks(startedHooks, registrationGeneration))
+            if (!TryTrackActiveHooks(startedHooks, callback, registrationGeneration))
             {
                 CleanupHooks(startedHooks, callback);
                 return false;
@@ -208,7 +208,7 @@ public class GlobalHookService : IDisposable
         }
     }
 
-    private bool TryTrackActiveHooks(List<IKeyboardHookHandle> hooks, int generation)
+    private bool TryTrackActiveHooks(List<IKeyboardHookHandle> hooks, Action<KeyBinding> callback, int generation)
     {
         lock (_syncRoot)
         {
@@ -217,14 +217,17 @@ public class GlobalHookService : IDisposable
                 return false;
             }
 
-            _activeHooks.AddRange(hooks);
+            foreach (var hook in hooks)
+            {
+                _activeHooks.Add((hook, callback));
+            }
             return true;
         }
     }
 
     private void StopTrackedHooks(string reason)
     {
-        IKeyboardHookHandle[] hooks;
+        (IKeyboardHookHandle Hook, Action<KeyBinding>? Callback)[] entries;
         lock (_syncRoot)
         {
             // Pending StartAsync operations are not in _activeHooks yet. Invalidate
@@ -235,15 +238,20 @@ public class GlobalHookService : IDisposable
                 return;
             }
 
-            hooks = _activeHooks.ToArray();
+            entries = _activeHooks.ToArray();
         }
 
-        foreach (var hook in hooks)
+        foreach (var entry in entries)
         {
+            if (entry.Callback != null)
+            {
+                entry.Hook.BindingTriggered -= entry.Callback;
+            }
+
             var stopped = false;
             for (var attempt = 1; attempt <= StopRetryCount; attempt++)
             {
-                if (TryStopHook(hook, reason))
+                if (TryStopHook(entry.Hook, reason))
                 {
                     stopped = true;
                     break;
@@ -257,7 +265,7 @@ public class GlobalHookService : IDisposable
             {
                 lock (_syncRoot)
                 {
-                    _activeHooks.Remove(hook);
+                    _activeHooks.RemoveAll(item => ReferenceEquals(item.Hook, entry.Hook));
                 }
             }
             else
@@ -276,9 +284,9 @@ public class GlobalHookService : IDisposable
 
         lock (_syncRoot)
         {
-            if (!_activeHooks.Contains(hook))
+            if (!_activeHooks.Any(item => ReferenceEquals(item.Hook, hook)))
             {
-                _activeHooks.Add(hook);
+                _activeHooks.Add((hook, null));
             }
         }
     }

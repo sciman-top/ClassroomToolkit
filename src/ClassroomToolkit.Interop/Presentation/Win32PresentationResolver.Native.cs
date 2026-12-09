@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -74,16 +75,23 @@ public sealed partial class Win32PresentationResolver
 
     private static void AddClassName(List<string> list, IntPtr hwnd)
     {
-        var buffer = new char[NativeMethods.MaxClassName];
-        var length = NativeMethods.GetClassName(hwnd, buffer, buffer.Length);
-        if (length <= 0)
+        var buffer = ArrayPool<char>.Shared.Rent(NativeMethods.MaxClassName);
+        try
         {
-            return;
+            var length = NativeMethods.GetClassName(hwnd, buffer, NativeMethods.MaxClassName);
+            if (length <= 0)
+            {
+                return;
+            }
+            var name = new string(buffer, 0, length);
+            if (!string.IsNullOrWhiteSpace(name))
+            {
+                list.Add(name);
+            }
         }
-        var name = new string(buffer, 0, length);
-        if (!string.IsNullOrWhiteSpace(name))
+        finally
         {
-            list.Add(name);
+            ArrayPool<char>.Shared.Return(buffer);
         }
     }
 

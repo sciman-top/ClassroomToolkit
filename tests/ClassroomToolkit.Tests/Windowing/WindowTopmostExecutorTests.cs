@@ -117,7 +117,7 @@ public sealed class WindowTopmostExecutorTests
     }
 
     [Fact]
-    public void TryApplyHandleNoActivate_ShouldSkipSetWindowPos_WhenTopmostStyleAlreadyMatches()
+    public void TryApplyHandleNoActivate_ShouldStillSetWindowPos_WhenTopmostStyleAlreadySet()
     {
         var styleAdapter = new FakeStyleAdapter(topmostSet: true);
         var topmostAdapter = new FakeTopmostAdapter((1, true, 0));
@@ -128,7 +128,7 @@ public sealed class WindowTopmostExecutorTests
         var result = WindowTopmostExecutor.TryApplyHandleNoActivate(new IntPtr(1), enabled: true);
 
         result.Should().BeTrue();
-        topmostAdapter.CallCount.Should().Be(0);
+        topmostAdapter.CallCount.Should().Be(1);
     }
 
     [Fact]

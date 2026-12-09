@@ -128,11 +128,13 @@ internal static class WindowTopmostExecutor
             return false;
         }
 
-        // 周期性重断言（Z 序 watchdog 等）在扩展样式已处于目标层级时免一次 SetWindowPos，
-        // 消除对已达标窗口的无变化重断言及其 WM_WINDOWPOSCHANGING 副作用；
-        // 样式读取失败按未达标继续走原路径，保持兜底语义。
-        if (WindowStyleExecutor.TryGetExtendedStyleBits(hwnd, out var currentStyle)
-            && (currentStyle & WsExTopmost) == (enabled ? WsExTopmost : 0))
+        // 周期性重断言在取消置顶（enabled == false）且扩展样式已无 WS_EX_TOPMOST 时可安全短路；
+        // enabled == true 时不可按 WS_EX_TOPMOST 短路：Win32 允许多个窗口同处 topmost 带
+        // （如 WPS/PPT 放映窗、Overlay、工具栏、点名窗），被压到带内下方或需重排相对 Z-Order 时
+        // 仍带 WS_EX_TOPMOST 位，必须调用 SetWindowPos(HWND_TOPMOST) 重新断言。
+        if (!enabled
+            && WindowStyleExecutor.TryGetExtendedStyleBits(hwnd, out var currentStyle)
+            && (currentStyle & WsExTopmost) == 0)
         {
             return true;
         }

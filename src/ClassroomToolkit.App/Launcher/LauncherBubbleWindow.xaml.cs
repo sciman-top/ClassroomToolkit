@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using ClassroomToolkit.App.Windowing;
 
 namespace ClassroomToolkit.App.Launcher;
@@ -21,7 +22,7 @@ public partial class LauncherBubbleWindow : Window
     private System.Windows.Point _dragOffset;
     private System.Windows.Point _dragStartPosition;
     private System.Drawing.Rectangle _dragScreenBounds;
-    private System.Drawing.Rectangle _dragWorkingArea;
+    private Rect _dragWorkingAreaDip;
     private bool _hasDragScreenArea;
     private IntPtr _hwnd;
     private IDisposable? _dragScope;
@@ -44,6 +45,7 @@ public partial class LauncherBubbleWindow : Window
         MouseLeftButtonDown += OnMouseDown;
         MouseMove += OnMouseMove;
         MouseLeftButtonUp += OnMouseUp;
+        LostMouseCapture += OnLostMouseCapture;
         TouchDown += OnTouchDown;
         TouchMove += OnTouchMove;
         TouchUp += OnTouchUp;
@@ -74,6 +76,7 @@ public partial class LauncherBubbleWindow : Window
         MouseLeftButtonDown -= OnMouseDown;
         MouseMove -= OnMouseMove;
         MouseLeftButtonUp -= OnMouseUp;
+        LostMouseCapture -= OnLostMouseCapture;
         TouchDown -= OnTouchDown;
         TouchMove -= OnTouchMove;
         TouchUp -= OnTouchUp;
@@ -105,10 +108,15 @@ public partial class LauncherBubbleWindow : Window
 
     public void PlaceNear(System.Windows.Point target)
     {
-        var screenPoint = new System.Drawing.Point((int)target.X, (int)target.Y);
+        var (scaleX, scaleY) = GetDpiScale();
+        var screenPoint = new System.Drawing.Point(
+            (int)Math.Round(target.X * scaleX),
+            (int)Math.Round(target.Y * scaleY));
         var screen = System.Windows.Forms.Screen.FromPoint(screenPoint);
-        var area = screen.WorkingArea;
-        var margin = 6;
+        var area = ToDipRect(screen.WorkingArea, scaleX, scaleY);
+        var bubbleWidth = WindowPlacementHelper.ResolveDimension(ActualWidth, Width);
+        var bubbleHeight = WindowPlacementHelper.ResolveDimension(ActualHeight, Height);
+        var margin = 6.0;
         var center = new System.Windows.Point(target.X, target.Y);
         center.X = Math.Max(area.Left, Math.Min(center.X, area.Right));
         center.Y = Math.Max(area.Top, Math.Min(center.Y, area.Bottom));
@@ -124,26 +132,26 @@ public partial class LauncherBubbleWindow : Window
         if (nearest == EdgeSide.Left)
         {
             x = area.Left + margin;
-            y = center.Y - Height / 2;
+            y = center.Y - bubbleHeight / 2;
         }
         else if (nearest == EdgeSide.Right)
         {
-            x = area.Right - Width - margin;
-            y = center.Y - Height / 2;
+            x = area.Right - bubbleWidth - margin;
+            y = center.Y - bubbleHeight / 2;
         }
         else if (nearest == EdgeSide.Top)
         {
-            x = center.X - Width / 2;
+            x = center.X - bubbleWidth / 2;
             y = area.Top + margin;
         }
         else
         {
-            x = center.X - Width / 2;
-            y = area.Bottom - Height - margin;
+            x = center.X - bubbleWidth / 2;
+            y = area.Bottom - bubbleHeight - margin;
         }
 
-        x = Math.Max(area.Left + margin, Math.Min(x, area.Right - Width - margin));
-        y = Math.Max(area.Top + margin, Math.Min(y, area.Bottom - Height - margin));
+        x = Math.Max(area.Left + margin, Math.Min(x, area.Right - bubbleWidth - margin));
+        y = Math.Max(area.Top + margin, Math.Min(y, area.Bottom - bubbleHeight - margin));
         Left = x;
         Top = y;
         TryExecuteNonFatal(() => PositionChanged?.Invoke(new System.Windows.Point(Left, Top)));
@@ -181,6 +189,19 @@ public partial class LauncherBubbleWindow : Window
         // 释放鼠标捕获
         ReleaseMouseCapture();
         EndDrag(shouldRestoreWhenTap: true);
+    }
+
+    private void OnLostMouseCapture(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (!_dragging || _activeTouchId.HasValue)
+        {
+            return;
+        }
+
+        _dragging = false;
+        _hasDragScreenArea = false;
+        _moved = false;
+        EndDragScope();
     }
 
     private void OnTouchDown(object? sender, TouchEventArgs e)
@@ -249,9 +270,6 @@ public partial class LauncherBubbleWindow : Window
         try
         {
             var screen = PointToScreen(position);
-            var newX = screen.X - _dragOffset.X;
-            var newY = screen.Y - _dragOffset.Y;
-
             // 使用缓存屏幕工作区边界，跨屏时再更新，减少高频查询开销。
             if (!_hasDragScreenArea || !_dragScreenBounds.Contains((int)screen.X, (int)screen.Y))
             {
@@ -262,8 +280,16 @@ public partial class LauncherBubbleWindow : Window
                 return;
             }
 
-            newX = Math.Max(_dragWorkingArea.Left, Math.Min(newX, _dragWorkingArea.Right - Width));
-            newY = Math.Max(_dragWorkingArea.Top, Math.Min(newY, _dragWorkingArea.Bottom - Height));
+            var (scaleX, scaleY) = GetDpiScale();
+            var screenDipX = screen.X / scaleX;
+            var screenDipY = screen.Y / scaleY;
+            var newX = screenDipX - _dragOffset.X;
+            var newY = screenDipY - _dragOffset.Y;
+            var bubbleWidth = WindowPlacementHelper.ResolveDimension(ActualWidth, Width);
+            var bubbleHeight = WindowPlacementHelper.ResolveDimension(ActualHeight, Height);
+
+            newX = Math.Max(_dragWorkingAreaDip.Left, Math.Min(newX, _dragWorkingAreaDip.Right - bubbleWidth));
+            newY = Math.Max(_dragWorkingAreaDip.Top, Math.Min(newY, _dragWorkingAreaDip.Bottom - bubbleHeight));
 
             // 计算移动距离，超过阈值才算拖动
             var deltaX = newX - _dragStartPosition.X;
@@ -364,10 +390,38 @@ public partial class LauncherBubbleWindow : Window
         TryExecuteNonFatal(() =>
         {
             var screen = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point((int)screenPosition.X, (int)screenPosition.Y));
+            var (scaleX, scaleY) = GetDpiScale();
             _dragScreenBounds = screen.Bounds;
-            _dragWorkingArea = screen.WorkingArea;
+            _dragWorkingAreaDip = ToDipRect(screen.WorkingArea, scaleX, scaleY);
             _hasDragScreenArea = true;
         });
+    }
+
+    private (double ScaleX, double ScaleY) GetDpiScale()
+    {
+        var source = PresentationSource.FromVisual(this);
+        if (source?.CompositionTarget != null)
+        {
+            var matrix = source.CompositionTarget.TransformToDevice;
+            if (matrix.M11 > 0 && matrix.M22 > 0)
+            {
+                return (matrix.M11, matrix.M22);
+            }
+        }
+
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var scaleX = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1.0;
+        var scaleY = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1.0;
+        return (scaleX, scaleY);
+    }
+
+    private static Rect ToDipRect(System.Drawing.Rectangle physicalRect, double scaleX, double scaleY)
+    {
+        return new Rect(
+            physicalRect.Left / scaleX,
+            physicalRect.Top / scaleY,
+            physicalRect.Width / scaleX,
+            physicalRect.Height / scaleY);
     }
 
     private static EdgeSide ResolveNearestEdge(double left, double right, double top, double bottom)

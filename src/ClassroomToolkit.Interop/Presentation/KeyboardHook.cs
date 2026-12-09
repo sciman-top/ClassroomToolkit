@@ -11,6 +11,7 @@ public sealed partial class KeyboardHook : IKeyboardHookHandle
     private const int ExceptionLogIntervalMs = 30000;
 
     private readonly HookProc _hookProc;
+    private readonly object _lifecycleSync = new();
     private IntPtr _hookId;
 
     // 实例级并发 Start 防护：无守卫时双重安装会覆盖 _hookId，并把首个钩子句柄

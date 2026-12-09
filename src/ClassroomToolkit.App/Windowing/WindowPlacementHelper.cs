@@ -21,6 +21,18 @@ internal static class WindowPlacementHelper
             && top < virtualBottom;
     }
 
+    public static double ResolveDimension(double actualDimension, double explicitDimension)
+    {
+        if (double.IsFinite(actualDimension) && actualDimension > 0)
+        {
+            return actualDimension;
+        }
+
+        return double.IsFinite(explicitDimension) && explicitDimension > 0
+            ? explicitDimension
+            : 0;
+    }
+
     public static void EnsureVisible(Window window)
     {
         if (window == null)
@@ -31,6 +43,8 @@ internal static class WindowPlacementHelper
         var top = SystemParameters.VirtualScreenTop;
         var right = left + SystemParameters.VirtualScreenWidth;
         var bottom = top + SystemParameters.VirtualScreenHeight;
+        var windowWidth = ResolveDimension(window.ActualWidth, window.Width);
+        var windowHeight = ResolveDimension(window.ActualHeight, window.Height);
 
         if (window.Left < left)
         {
@@ -40,13 +54,13 @@ internal static class WindowPlacementHelper
         {
             window.Top = top;
         }
-        if (window.Left + window.Width > right)
+        if (window.Left + windowWidth > right)
         {
-            window.Left = right - window.Width;
+            window.Left = Math.Max(left, right - windowWidth);
         }
-        if (window.Top + window.Height > bottom)
+        if (window.Top + windowHeight > bottom)
         {
-            window.Top = bottom - window.Height;
+            window.Top = Math.Max(top, bottom - windowHeight);
         }
     }
 
@@ -60,9 +74,11 @@ internal static class WindowPlacementHelper
         var top = SystemParameters.VirtualScreenTop;
         var width = SystemParameters.VirtualScreenWidth;
         var height = SystemParameters.VirtualScreenHeight;
+        var windowWidth = ResolveDimension(window.ActualWidth, window.Width);
+        var windowHeight = ResolveDimension(window.ActualHeight, window.Height);
 
-        window.Left = left + Math.Max(0, (width - window.Width) / 2);
-        window.Top = top + Math.Max(0, (height - window.Height) / 2);
+        window.Left = left + Math.Max(0, (width - windowWidth) / 2);
+        window.Top = top + Math.Max(0, (height - windowHeight) / 2);
         EnsureVisible(window);
     }
 }

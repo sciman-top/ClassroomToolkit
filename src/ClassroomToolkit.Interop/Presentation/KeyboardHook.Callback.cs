@@ -36,23 +36,27 @@ public sealed partial class KeyboardHook
             var bindingMatched = false;
             if (isDown)
             {
-                var key = MapKey(virtualKey);
-                if (key.HasValue)
+                var target = TargetBinding;
+                if (target != null)
                 {
-                    var modifiers = CurrentModifiers();
-                    var binding = new KeyBinding(key.Value, modifiers);
-                    if (TargetBinding != null && binding.Equals(TargetBinding))
+                    var key = MapKey(virtualKey);
+                    if (key.HasValue && key.Value == target.Key)
                     {
-                        if (!_acceptEvents)
+                        var modifiers = CurrentModifiers();
+                        var binding = new KeyBinding(key.Value, modifiers);
+                        if (binding.Equals(target))
                         {
-                            return CallNextHookEx(_hookId, nCode, wParam, lParam);
-                        }
+                            if (!_acceptEvents)
+                            {
+                                return CallNextHookEx(_hookId, nCode, wParam, lParam);
+                            }
 
-                        bindingMatched = true;
-                        InteropEventDispatchPolicy.InvokeSafely(
-                            BindingTriggered,
-                            binding,
-                            "KeyboardHook.BindingTriggered");
+                            bindingMatched = true;
+                            InteropEventDispatchPolicy.InvokeSafely(
+                                BindingTriggered,
+                                binding,
+                                "KeyboardHook.BindingTriggered");
+                        }
                     }
                 }
             }
