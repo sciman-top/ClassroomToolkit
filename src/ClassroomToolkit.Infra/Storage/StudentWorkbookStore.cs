@@ -38,50 +38,60 @@ public sealed class StudentWorkbookStore
     public const string RollStateSheetName = "_ROLL_STATE";
     public const string RollStateColumn = "ROLL_STATE_JSON";
 
+    private readonly ConcurrentDictionary<string, object> _pathGates = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, byte> _overwriteBlockedPaths = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, ValidatedFileState> _lastValidatedFileStates = new(StringComparer.OrdinalIgnoreCase);
 
     private sealed record ValidatedFileState(long WriteTimeUtcTicks, string ContentHash);
+
+    private object GetPathGate(string fullPath) => _pathGates.GetOrAdd(fullPath, static _ => new object());
 
     public StudentWorkbookLoadResult LoadOrCreate(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var fullPath = Path.GetFullPath(path);
 
-        if (!File.Exists(fullPath))
+        lock (GetPathGate(fullPath))
         {
-            _overwriteBlockedPaths.TryRemove(fullPath, out _);
-            var template = StudentWorkbookSpreadsheetCodec.CreateTemplateWorkbook();
-            Save(template.Workbook, fullPath, template.RollStateJson);
-            return template with { CreatedTemplate = true };
-        }
-
-        try
-        {
-            var result = LoadExistingWorkbook(fullPath);
-            if (result.OverwriteBlocked)
-            {
-                _overwriteBlockedPaths[fullPath] = 0;
-            }
-            else
+            if (!File.Exists(fullPath))
             {
                 _overwriteBlockedPaths.TryRemove(fullPath, out _);
+                var template = StudentWorkbookSpreadsheetCodec.CreateTemplateWorkbook();
+                Save(template.Workbook, fullPath, template.RollStateJson);
+                return template with { CreatedTemplate = true };
             }
 
-            return result;
-        }
-        catch (Exception ex) when (InfraExceptionFilterPolicy.IsNonFatal(ex))
-        {
-            _overwriteBlockedPaths[fullPath] = 0;
-            throw;
+            try
+            {
+                var result = LoadExistingWorkbook(fullPath);
+                if (result.OverwriteBlocked)
+                {
+                    _overwriteBlockedPaths[fullPath] = 0;
+                }
+                else
+                {
+                    _overwriteBlockedPaths.TryRemove(fullPath, out _);
+                }
+
+                return result;
+            }
+            catch (Exception ex) when (InfraExceptionFilterPolicy.IsNonFatal(ex))
+            {
+                _overwriteBlockedPaths[fullPath] = 0;
+                throw;
+            }
         }
     }
 
     private StudentWorkbookLoadResult LoadExistingWorkbook(string path)
     {
-        using var workbook = new XLWorkbook(path);
-        // Capture the fingerprint after opening the exact source and before parsing or normalization.
-        RecordFileState(path);
+        var writeTimeUtcTicks = File.GetLastWriteTimeUtc(path).Ticks;
+        var fileBytes = ReadAllBytesShared(path);
+        var contentHash = Convert.ToHexString(SHA256.HashData(fileBytes));
+        using var memoryStream = new MemoryStream(fileBytes, writable: false);
+        using var workbook = new XLWorkbook(memoryStream);
+        // 使用单次读取的内存字节同时建立指纹与解析工作簿，避免 Excel/WPS 打开时二次读取失败与 TOCTOU。
+        _lastValidatedFileStates[path] = new ValidatedFileState(writeTimeUtcTicks, contentHash);
         var parsed = StudentWorkbookSpreadsheetCodec.Read(workbook);
         var overwriteBlocked = false;
         if (parsed.NeedsRepair)
@@ -107,35 +117,38 @@ public sealed class StudentWorkbookStore
         ArgumentNullException.ThrowIfNull(workbook);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var fullPath = Path.GetFullPath(path);
-        if (File.Exists(fullPath) && _overwriteBlockedPaths.ContainsKey(fullPath))
+        lock (GetPathGate(fullPath))
         {
-            throw new StudentWorkbookOverwriteRefusedException(
-                $"学生工作簿此前读取失败；拒绝覆盖原文件，需先恢复或替换后重新加载：{fullPath}");
-        }
-        EnsureNoExternalModification(fullPath);
-
-        var extension = System.IO.Path.GetExtension(fullPath);
-        if (string.IsNullOrWhiteSpace(extension))
-        {
-            extension = ".xlsx";
-        }
-
-        AtomicFileReplaceUtility.WriteAtomically(
-            fullPath,
-            extension,
-            tempPath =>
+            if (File.Exists(fullPath) && _overwriteBlockedPaths.ContainsKey(fullPath))
             {
-                using var xl = new XLWorkbook();
-                StudentWorkbookSpreadsheetCodec.Write(xl, workbook, rollStateJson);
-                xl.SaveAs(tempPath);
-            },
-            onTempCleanupFailure: static (tempPath, ex) =>
+                throw new StudentWorkbookOverwriteRefusedException(
+                    $"学生工作簿此前读取失败；拒绝覆盖原文件，需先恢复或替换后重新加载：{fullPath}");
+            }
+            EnsureNoExternalModification(fullPath);
+
+            var extension = System.IO.Path.GetExtension(fullPath);
+            if (string.IsNullOrWhiteSpace(extension))
             {
-                InfraDiagnosticsLog.Write(
-                    $"[StudentWorkbookStore] temp cleanup failed path={tempPath} ex={ex.GetType().Name} msg={ex.Message}");
-            });
-        _overwriteBlockedPaths.TryRemove(fullPath, out _);
-        RecordFileState(fullPath);
+                extension = ".xlsx";
+            }
+
+            AtomicFileReplaceUtility.WriteAtomically(
+                fullPath,
+                extension,
+                tempPath =>
+                {
+                    using var xl = new XLWorkbook();
+                    StudentWorkbookSpreadsheetCodec.Write(xl, workbook, rollStateJson);
+                    xl.SaveAs(tempPath);
+                },
+                onTempCleanupFailure: static (tempPath, ex) =>
+                {
+                    InfraDiagnosticsLog.Write(
+                        $"[StudentWorkbookStore] temp cleanup failed path={tempPath} ex={ex.GetType().Name} msg={ex.Message}");
+                });
+            _overwriteBlockedPaths.TryRemove(fullPath, out _);
+            RecordFileState(fullPath);
+        }
     }
 
     /// <summary>
@@ -257,8 +270,24 @@ public sealed class StudentWorkbookStore
 
     private static string ComputeFileHash(string path)
     {
-        using var stream = File.OpenRead(path);
+        using var stream = new FileStream(
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete);
         return Convert.ToHexString(SHA256.HashData(stream));
+    }
+
+    private static byte[] ReadAllBytesShared(string path)
+    {
+        using var stream = new FileStream(
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete);
+        using var buffer = new MemoryStream();
+        stream.CopyTo(buffer);
+        return buffer.ToArray();
     }
 
 }

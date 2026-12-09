@@ -246,7 +246,9 @@ public partial class MainWindow
         // 多显示器下保存的坐标可能落在副屏：只要窗口仍与虚拟屏（任意显示器）相交
         // 就保留原位，不用主屏工作区钳制（会把副屏位置拉回主屏，且 SaveLauncherSettings
         // 随即把钳制值回写，原始位置永久丢失）。完全脱离虚拟屏（显示器被拔）才拉回。
-        if (WindowPlacementHelper.IntersectsWithVirtualScreen(Left, Top, Width, Height))
+        var windowWidth = WindowPlacementHelper.ResolveDimension(ActualWidth, Width);
+        var windowHeight = WindowPlacementHelper.ResolveDimension(ActualHeight, Height);
+        if (WindowPlacementHelper.IntersectsWithVirtualScreen(Left, Top, windowWidth, windowHeight))
         {
             return;
         }
@@ -254,8 +256,8 @@ public partial class MainWindow
         var resolvedPosition = LauncherRuntimePolicies.ResolveLauncherWorkAreaClamp(
             Left,
             Top,
-            Width,
-            Height,
+            windowWidth,
+            windowHeight,
             SystemParameters.WorkArea);
         Left = resolvedPosition.X;
         Top = resolvedPosition.Y;
@@ -494,7 +496,7 @@ public partial class MainWindow
             {
                 return;
             }
-            if (_backgroundTasksCancellation.IsCancellationRequested || token.IsCancellationRequested)
+            if (token.IsCancellationRequested || _backgroundTasksCancellationDisposed || _backgroundTasksCancellation.IsCancellationRequested)
             {
                 return;
             }
@@ -509,7 +511,7 @@ public partial class MainWindow
 
             void ShowDiagnosticsDialog()
             {
-                if (_backgroundTasksCancellation.IsCancellationRequested || token.IsCancellationRequested)
+                if (token.IsCancellationRequested || _backgroundTasksCancellationDisposed || _backgroundTasksCancellation.IsCancellationRequested)
                 {
                     return;
                 }

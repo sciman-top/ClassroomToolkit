@@ -208,19 +208,22 @@ public sealed class IniSettingsStore
         }
     }
 
-    // INI 行结构不支持值内换行；值来自自由文本字段（路径列表、JSON 片段等）时
-    // 剥离 CR/LF，避免读回被截断并随下次保存固化。
+    // INI 行结构不支持值内换行，且 TryLoad 拒绝含 NUL('\0') 的文件；
+    // 自由文本字段（路径列表、JSON 片段等）剥离 CR/LF/NUL，避免读回被截断或触发下次启动自锁。
     private static string SanitizeIniValue(string value)
     {
         if (string.IsNullOrEmpty(value)
-            || !(value.Contains('\r', StringComparison.Ordinal) || value.Contains('\n', StringComparison.Ordinal)))
+            || !(value.Contains('\r', StringComparison.Ordinal)
+                || value.Contains('\n', StringComparison.Ordinal)
+                || value.Contains('\0', StringComparison.Ordinal)))
         {
             return value;
         }
 
         return value
             .Replace("\r", string.Empty, StringComparison.Ordinal)
-            .Replace("\n", string.Empty, StringComparison.Ordinal);
+            .Replace("\n", string.Empty, StringComparison.Ordinal)
+            .Replace("\0", string.Empty, StringComparison.Ordinal);
     }
 
     public void Save(Dictionary<string, Dictionary<string, string>> data)

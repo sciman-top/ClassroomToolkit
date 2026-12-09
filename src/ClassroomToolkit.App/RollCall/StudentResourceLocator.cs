@@ -118,12 +118,39 @@ internal static class StudentResourceLocator
         Directory.CreateDirectory(destination);
         foreach (var file in Directory.EnumerateFiles(source))
         {
-            CopyFileWithIntegrity(file, Path.Combine(destination, Path.GetFileName(file)));
+            try
+            {
+                CopyFileWithIntegrity(file, Path.Combine(destination, Path.GetFileName(file)));
+            }
+            catch (IOException)
+            {
+                // 单文件被占用/损坏时跳过并继续迁移其余学生照片，避免中止整批迁移。
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // 单文件无权限时跳过并继续迁移其余学生照片。
+            }
         }
 
         foreach (var directory in Directory.EnumerateDirectories(source))
         {
-            CopyDirectory(directory, Path.Combine(destination, Path.GetFileName(directory)));
+            try
+            {
+                if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
+                {
+                    continue;
+                }
+
+                CopyDirectory(directory, Path.Combine(destination, Path.GetFileName(directory)));
+            }
+            catch (IOException)
+            {
+                // 单子目录异常不阻断其它班级照片目录迁移。
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // 单子目录无权限不阻断其它班级照片目录迁移。
+            }
         }
     }
 
@@ -138,8 +165,29 @@ internal static class StudentResourceLocator
         }
 
         var pendingFile = destinationFile + ".migration-pending";
-        File.Copy(sourceFile, pendingFile, overwrite: true);
-        File.Move(pendingFile, destinationFile);
+        try
+        {
+            File.Copy(sourceFile, pendingFile, overwrite: true);
+            File.Move(pendingFile, destinationFile);
+        }
+        finally
+        {
+            if (File.Exists(pendingFile))
+            {
+                try
+                {
+                    File.Delete(pendingFile);
+                }
+                catch (IOException)
+                {
+                    // 临时件清理失败不影响主流程。
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    // 临时件清理失败不影响主流程。
+                }
+            }
+        }
     }
 
     internal static string? FindSolutionDirectory(params string?[] starts)

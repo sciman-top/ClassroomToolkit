@@ -242,19 +242,6 @@ public sealed class JsonSettingsDocumentStoreAdapter : ISettingsDocumentStore
             : DateTime.MinValue.Ticks;
     }
 
-    private string? GetCurrentContentHash()
-    {
-        if (!File.Exists(_path))
-        {
-            return null;
-        }
-
-        EnsureInputSizeWithinLimit(operation: "hash");
-
-        using var stream = File.OpenRead(_path);
-        return Convert.ToHexString(SHA256.HashData(stream));
-    }
-
     private static bool TryValidateInputSize(string path, out long fileLength, out bool exceedsLimit)
     {
         fileLength = 0;
@@ -301,8 +288,7 @@ public sealed class JsonSettingsDocumentStoreAdapter : ISettingsDocumentStore
     {
         var root = _rawRoot == null
             ? new JsonObject()
-            : JsonNode.Parse(_rawRoot.ToJsonString())?.AsObject()
-                ?? new JsonObject();
+            : _rawRoot.DeepClone().AsObject();
 
         foreach (var section in data)
         {

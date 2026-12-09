@@ -55,6 +55,11 @@ public partial class ImageManagerWindow
 
     internal async Task LoadImagesAsync(string folder, int requestId)
     {
+        if (_isClosing)
+        {
+            return;
+        }
+
         var nextThumbnailCts = new CancellationTokenSource();
         var token = nextThumbnailCts.Token;
         var previousThumbnailCts = Interlocked.Exchange(ref _thumbnailCts, nextThumbnailCts);
@@ -79,6 +84,10 @@ public partial class ImageManagerWindow
         // may already have canceled and disposed this request's source.
         if (token.IsCancellationRequested || _isClosing || requestId != Volatile.Read(ref _loadImagesRequestId))
         {
+            if (ReferenceEquals(Interlocked.CompareExchange(ref _thumbnailCts, null, nextThumbnailCts), nextThumbnailCts))
+            {
+                nextThumbnailCts.Dispose();
+            }
             return;
         }
 

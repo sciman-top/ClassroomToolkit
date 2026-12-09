@@ -16,6 +16,7 @@ public class FileLoggerProvider : ILoggerProvider
     private const int QueueCancelGraceTimeoutMs = 1000;
     private const int LogAppendRetryCount = 1;
     private const int LogAppendRetryDelayMs = 100;
+    private const long MaxDailyLogFileBytes = 50L * 1024 * 1024;
 
     private readonly string _logDirectory;
     private readonly Func<DateTime> _nowProvider;
@@ -24,6 +25,7 @@ public class FileLoggerProvider : ILoggerProvider
     private readonly DateTime? _retentionNow;
     private readonly ConcurrentDictionary<string, FileLogger> _loggers = new();
     private readonly BlockingCollection<LogQueueItem> _messageQueue = new(LogQueueCapacity);
+    private readonly HashSet<string> _dailyLimitReachedPaths = new(StringComparer.OrdinalIgnoreCase);
     private readonly Task _processQueueTask;
     private readonly CancellationTokenSource _cancellationTokenSource = new();
     private int _disposeState;
@@ -186,7 +188,33 @@ public class FileLoggerProvider : ILoggerProvider
 
         foreach (var entry in groupedLines)
         {
+            if (_dailyLimitReachedPaths.Contains(entry.Key))
+            {
+                continue;
+            }
+
+            if (IsDailyLogLimitReached(entry.Key))
+            {
+                _dailyLimitReachedPaths.Add(entry.Key);
+                TryAppendWithSingleRetry(
+                    entry.Key,
+                    $"[FileLoggerProvider] daily log size limit reached ({MaxDailyLogFileBytes / (1024 * 1024)} MiB); further entries suppressed for today.{Environment.NewLine}");
+                continue;
+            }
+
             TryAppendWithSingleRetry(entry.Key, entry.Value.ToString());
+        }
+    }
+
+    private static bool IsDailyLogLimitReached(string path)
+    {
+        try
+        {
+            return File.Exists(path) && new FileInfo(path).Length >= MaxDailyLogFileBytes;
+        }
+        catch (Exception ex) when (InfraExceptionFilterPolicy.IsNonFatal(ex))
+        {
+            return false;
         }
     }
 

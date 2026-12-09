@@ -37,4 +37,34 @@ public sealed class IniSettingsStoreSaveTests
             }
         }
     }
+
+    [Fact]
+    public void Save_ShouldStripNullCharacters_SoReloadSucceeds()
+    {
+        var path = TestPathHelper.CreateFilePath("ctool_ini_nul", ".ini");
+        try
+        {
+            var store = new IniSettingsStore(path);
+            var data = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["General"] = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["note"] = "abc\0def\r\nghi"
+                }
+            };
+
+            store.Save(data);
+
+            var reloaded = new IniSettingsStore(path);
+            reloaded.TryLoad(out var loaded).Should().BeTrue();
+            loaded["General"]["note"].Should().Be("abcdefghi");
+        }
+        finally
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
 }

@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using ClosedXML.Excel;
 using ClassroomToolkit.Domain.Models;
@@ -86,7 +87,8 @@ internal static class StudentWorkbookSpreadsheetCodec
 
         foreach (var pair in workbook.Classes)
         {
-            var sheet = workbookDocument.Worksheets.Add(pair.Key);
+            var sheetName = ResolveSafeWorksheetName(workbookDocument, pair.Key);
+            var sheet = workbookDocument.Worksheets.Add(sheetName);
             WriteWorksheet(sheet, pair.Value);
         }
 
@@ -304,7 +306,7 @@ internal static class StudentWorkbookSpreadsheetCodec
         var columns = BuildWriteColumns(roster);
         for (var i = 0; i < columns.Count; i++)
         {
-            sheet.Cell(1, i + 1).Value = columns[i];
+            sheet.Cell(1, i + 1).Value = SanitizeExcelCellText(columns[i]);
         }
         var rowIndex = 2;
         foreach (var student in roster.Students)
@@ -315,32 +317,112 @@ internal static class StudentWorkbookSpreadsheetCodec
                 var cell = sheet.Cell(rowIndex, i + 1);
                 if (column.Equals("学号", StringComparison.OrdinalIgnoreCase))
                 {
-                    cell.Value = student.StudentId;
+                    cell.Value = SanitizeExcelCellText(student.StudentId);
                 }
                 else if (column.Equals("姓名", StringComparison.OrdinalIgnoreCase))
                 {
-                    cell.Value = student.Name;
+                    cell.Value = SanitizeExcelCellText(student.Name);
                 }
                 else if (column.Equals("班级", StringComparison.OrdinalIgnoreCase))
                 {
-                    cell.Value = student.ClassName;
+                    cell.Value = SanitizeExcelCellText(student.ClassName);
                 }
                 else if (column.Equals("分组", StringComparison.OrdinalIgnoreCase))
                 {
-                    cell.Value = student.GroupName;
+                    cell.Value = SanitizeExcelCellText(student.GroupName);
                 }
                 else if (column.Equals(InternalRowIdColumn, StringComparison.OrdinalIgnoreCase))
                 {
-                    cell.Value = student.RowId;
+                    cell.Value = SanitizeExcelCellText(student.RowId);
                 }
                 else if (student.ExtraFields.TryGetValue(column, out var extra))
                 {
-                    cell.Value = extra;
+                    cell.Value = SanitizeExcelCellText(extra);
                 }
             }
             rowIndex++;
         }
         ApplyColumnWidths(sheet, columns);
+    }
+
+    private static string SanitizeExcelCellText(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return string.Empty;
+        }
+
+        var needsSanitize = value.Length > MaxRollStateCellCharacters;
+        if (!needsSanitize)
+        {
+            for (var i = 0; i < value.Length; i++)
+            {
+                var c = value[i];
+                if (c < 0x20 && c != '\t' && c != '\n' && c != '\r')
+                {
+                    needsSanitize = true;
+                    break;
+                }
+            }
+        }
+
+        if (!needsSanitize)
+        {
+            return value;
+        }
+
+        var limit = Math.Min(value.Length, MaxRollStateCellCharacters);
+        var builder = new StringBuilder(limit);
+        for (var i = 0; i < value.Length && builder.Length < MaxRollStateCellCharacters; i++)
+        {
+            var c = value[i];
+            if (c < 0x20 && c != '\t' && c != '\n' && c != '\r')
+            {
+                continue;
+            }
+            builder.Append(c);
+        }
+
+        return builder.ToString();
+    }
+
+    private static string ResolveSafeWorksheetName(XLWorkbook workbookDocument, string rawName)
+    {
+        const int maxWorksheetNameLength = 31;
+        var builder = new StringBuilder(maxWorksheetNameLength);
+        if (!string.IsNullOrWhiteSpace(rawName))
+        {
+            foreach (var c in rawName.Trim())
+            {
+                if (c < 0x20 || c is '\\' or '/' or '?' or '*' or '[' or ']' or ':')
+                {
+                    continue;
+                }
+                builder.Append(c);
+                if (builder.Length == maxWorksheetNameLength)
+                {
+                    break;
+                }
+            }
+        }
+
+        var baseName = builder.ToString().Trim('\'', ' ');
+        if (string.IsNullOrWhiteSpace(baseName)
+            || baseName.Equals(StudentWorkbookStore.RollStateSheetName, StringComparison.OrdinalIgnoreCase))
+        {
+            baseName = StudentWorkbookStore.DefaultClassName;
+        }
+
+        var candidate = baseName;
+        var suffix = 2;
+        while (workbookDocument.Worksheets.Any(ws => ws.Name.Equals(candidate, StringComparison.OrdinalIgnoreCase)))
+        {
+            var tag = $"_{suffix++}";
+            var prefixLength = Math.Max(1, maxWorksheetNameLength - tag.Length);
+            candidate = (baseName.Length > prefixLength ? baseName[..prefixLength] : baseName) + tag;
+        }
+
+        return candidate;
     }
 
     private static bool IsDefaultColumn(string column)

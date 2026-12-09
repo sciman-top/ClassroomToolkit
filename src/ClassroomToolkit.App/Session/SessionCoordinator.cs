@@ -48,6 +48,7 @@ internal sealed class SessionCoordinator
 
         UiSessionTransition transition;
         var skipEffects = false;
+        IReadOnlyList<string> violations;
         lock (_sync)
         {
             var previous = _currentState;
@@ -55,15 +56,17 @@ internal sealed class SessionCoordinator
             try
             {
                 current = UiSessionReducer.Reduce(previous, sessionEvent);
-                _lastViolations = UiSessionInvariants.Validate(current);
+                violations = UiSessionInvariants.Validate(current);
+                _lastViolations = violations;
             }
             catch (Exception ex) when (AppGlobalExceptionHandling.IsNonFatal(ex))
             {
                 current = previous;
-                _lastViolations =
+                violations =
                 [
                     $"session-reducer-failed:{ex.GetType().Name}:{ex.Message}"
                 ];
+                _lastViolations = violations;
                 skipEffects = true;
             }
 
@@ -76,10 +79,10 @@ internal sealed class SessionCoordinator
             _currentState = current;
         }
 
-        if (_lastViolations.Count > 0)
+        if (violations.Count > 0)
         {
             Debug.WriteLine(
-                $"[SessionCoordinator] invariant violations #{transition.Id}: {string.Join(" | ", _lastViolations)}");
+                $"[SessionCoordinator] invariant violations #{transition.Id}: {string.Join(" | ", violations)}");
         }
 
         if (skipEffects)
