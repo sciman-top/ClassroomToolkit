@@ -86,6 +86,8 @@ internal sealed class InkWriteAheadLogService : IDisposable
                 return;
             }
 
+            // 先吸收此前锁忙期间入队的延迟条目，确保本次较新的 Upsert 不会被旧延迟条目覆写。
+            AbsorbDeferredUpserts();
             GetOrAddPending(walPath)[key] = new InkWalEntry
             {
                 SourcePath = sourcePath,
@@ -117,8 +119,9 @@ internal sealed class InkWriteAheadLogService : IDisposable
                 return;
             }
 
-            // tombstone（null）优先于尚未落盘的同键 Upsert，同步合并保证持久化过的页面
-            // 不会在 WAL 里留下会在下次会话复活旧墨迹的条目。
+            // 先吸收此前锁忙期间入队的延迟条目，再写 tombstone（null），确保已持久化的页面
+            // 不会被更早入队的延迟 Upsert 复活旧墨迹。
+            AbsorbDeferredUpserts();
             GetOrAddPending(walPath)[BuildKey(sourcePath, pageIndex)] = null;
             MergePendingToDiskCore(walPath);
             if (_pendingByWalPath.ContainsKey(walPath))
@@ -347,7 +350,14 @@ internal sealed class InkWriteAheadLogService : IDisposable
             return;
         }
 
-        _flushTimer.Change(FlushDelayMilliseconds, Timeout.Infinite);
+        try
+        {
+            _flushTimer.Change(FlushDelayMilliseconds, Timeout.Infinite);
+        }
+        catch (ObjectDisposedException)
+        {
+            Volatile.Write(ref _flushScheduled, 0);
+        }
     }
 
     /// <summary>

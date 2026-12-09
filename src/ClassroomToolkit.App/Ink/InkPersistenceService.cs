@@ -21,6 +21,7 @@ public sealed class InkPersistenceService
 {
     private const string InkFolderName = ".ctk-ink";
     private const string SidecarSuffix = ".ink.json";
+    private const int MaxCachedDocuments = 48;
     private static readonly EnumerationOptions TopLevelIgnoreInaccessibleOptions = new()
     {
         RecurseSubdirectories = false,
@@ -30,6 +31,7 @@ public sealed class InkPersistenceService
     private readonly JsonSerializerOptions _options;
     private readonly object _cacheLock = new();
     private readonly Dictionary<string, CachedInkDocument> _documentCache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly LinkedList<string> _cacheOrder = new();
 
     // 按文档路径的写锁：Save 是“读 sidecar→改→整文件重写”，UI 同步持久化与后台自动保存
     // 可能并发对同一文档做读改写，后写会覆盖前写导致丢页，必须串行化。
@@ -49,6 +51,7 @@ public sealed class InkPersistenceService
     {
         public FileFingerprint Fingerprint { get; init; }
         public InkDocumentData Document { get; init; } = new();
+        public LinkedListNode<string>? OrderNode { get; set; }
     }
 
     private readonly record struct FileFingerprint(
@@ -442,11 +445,7 @@ public sealed class InkPersistenceService
 
         lock (_cacheLock)
         {
-            _documentCache[jsonPath] = new CachedInkDocument
-            {
-                Fingerprint = loadedFingerprint,
-                Document = CloneDocument(loaded)
-            };
+            StoreCachedDocumentUnsafe(jsonPath, loadedFingerprint, CloneDocument(loaded));
         }
 
         return loaded;
@@ -604,7 +603,10 @@ public sealed class InkPersistenceService
     {
         lock (_cacheLock)
         {
-            _documentCache.Remove(jsonPath);
+            if (_documentCache.Remove(jsonPath, out var existing) && existing.OrderNode != null)
+            {
+                _cacheOrder.Remove(existing.OrderNode);
+            }
         }
     }
 
@@ -618,11 +620,29 @@ public sealed class InkPersistenceService
 
         lock (_cacheLock)
         {
-            _documentCache[jsonPath] = new CachedInkDocument
-            {
-                Fingerprint = fingerprint,
-                Document = CloneDocument(source)
-            };
+            StoreCachedDocumentUnsafe(jsonPath, fingerprint, CloneDocument(source));
+        }
+    }
+
+    private void StoreCachedDocumentUnsafe(string jsonPath, FileFingerprint fingerprint, InkDocumentData document)
+    {
+        if (_documentCache.TryGetValue(jsonPath, out var existing) && existing.OrderNode != null)
+        {
+            _cacheOrder.Remove(existing.OrderNode);
+        }
+
+        var node = _cacheOrder.AddLast(jsonPath);
+        _documentCache[jsonPath] = new CachedInkDocument
+        {
+            Fingerprint = fingerprint,
+            Document = document,
+            OrderNode = node
+        };
+
+        while (_documentCache.Count > MaxCachedDocuments && _cacheOrder.First is { } oldest)
+        {
+            _cacheOrder.RemoveFirst();
+            _documentCache.Remove(oldest.Value);
         }
     }
 

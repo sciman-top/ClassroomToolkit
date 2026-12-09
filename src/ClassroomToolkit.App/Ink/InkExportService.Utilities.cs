@@ -45,25 +45,14 @@ public sealed partial class InkExportService
         return Convert.ToHexString(hash.GetHashAndReset());
     }
 
-    private static BitmapSource? GetOrRenderPdfPage(
-        Dictionary<int, BitmapSource> cache,
+    private static BitmapSource? RenderPdfPageSafely(
         PdfDocumentHost pdfDoc,
         int pageIndex,
         int dpi)
     {
-        if (cache.TryGetValue(pageIndex, out var cached))
-        {
-            return cached;
-        }
-
         try
         {
-            var rendered = pdfDoc.RenderPage(pageIndex, dpi);
-            if (rendered != null)
-            {
-                cache[pageIndex] = rendered;
-            }
-            return rendered;
+            return pdfDoc.RenderPage(pageIndex, dpi);
         }
         catch (Exception ex) when (AppGlobalExceptionHandling.IsNonFatal(ex))
         {

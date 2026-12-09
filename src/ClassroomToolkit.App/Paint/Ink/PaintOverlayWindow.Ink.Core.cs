@@ -183,7 +183,9 @@ public partial class PaintOverlayWindow
         var pixelHeight = Math.Max(1, (int)Math.Round(ActualHeight * dpi.DpiScaleY));
         if (_rasterSurface != null
             && pixelWidth == _surfacePixelWidth
-            && pixelHeight == _surfacePixelHeight)
+            && pixelHeight == _surfacePixelHeight
+            && Math.Abs(dpi.PixelsPerInchX - _surfaceDpiX) < 0.01
+            && Math.Abs(dpi.PixelsPerInchY - _surfaceDpiY) < 0.01)
         {
             _perfEnsureSurface.Add(ensureSw.Elapsed.TotalMilliseconds, Dispatcher.CheckAccess());
             return;

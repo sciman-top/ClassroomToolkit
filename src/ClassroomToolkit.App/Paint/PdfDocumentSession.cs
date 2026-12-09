@@ -18,7 +18,7 @@ internal sealed class PdfDocumentSession : IDisposable
     private readonly object _renderGate = new();
     private readonly Dictionary<int, BitmapSource> _pageCache = new();
     private readonly LinkedList<int> _pageOrder = new();
-    private readonly HashSet<int> _pinnedPages = new();
+    private volatile HashSet<int> _pinnedPages = [];
     private IPdfDocumentHost? _document;
     private int _pageCount;
     private long _cacheCurrentBytes;
@@ -181,17 +181,18 @@ internal sealed class PdfDocumentSession : IDisposable
     {
         ArgumentNullException.ThrowIfNull(pageIndexes);
 
-        lock (_renderGate)
+        var pageCount = Volatile.Read(ref _pageCount);
+        var nextPinned = new HashSet<int>();
+        foreach (var pageIndex in pageIndexes)
         {
-            _pinnedPages.Clear();
-            foreach (var pageIndex in pageIndexes)
+            if (pageIndex >= 1 && pageIndex <= pageCount)
             {
-                if (pageIndex >= 1 && pageIndex <= _pageCount)
-                {
-                    _pinnedPages.Add(pageIndex);
-                }
+                nextPinned.Add(pageIndex);
             }
         }
+
+        // 不可变集合引用原子替换：避免 UI 线程在跨页渲染热路径中争用 _renderGate。
+        _pinnedPages = nextPinned;
     }
 
     public void Dispose() => Close();
@@ -236,11 +237,12 @@ internal sealed class PdfDocumentSession : IDisposable
 
     private void TrimPageCacheUnsafe()
     {
+        var pinnedPages = _pinnedPages;
         while (_pageOrder.Count > PhotoDocumentRuntimeDefaults.PdfCacheLimit
             || _cacheCurrentBytes > CacheMaxBytes)
         {
             var node = _pageOrder.First;
-            while (node != null && _pinnedPages.Contains(node.Value))
+            while (node != null && pinnedPages.Contains(node.Value))
             {
                 node = node.Next;
             }
@@ -266,7 +268,7 @@ internal sealed class PdfDocumentSession : IDisposable
     {
         _pageCache.Clear();
         _pageOrder.Clear();
-        _pinnedPages.Clear();
+        _pinnedPages = [];
         _cacheCurrentBytes = 0;
     }
 

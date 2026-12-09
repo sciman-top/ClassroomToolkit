@@ -303,7 +303,9 @@ public partial class PaintOverlayWindow
     {
         if (_rasterSurface == null
             || snapshot.PixelWidth != _surfacePixelWidth
-            || snapshot.PixelHeight != _surfacePixelHeight)
+            || snapshot.PixelHeight != _surfacePixelHeight
+            || Math.Abs(snapshot.DpiX - _surfaceDpiX) >= 0.01
+            || Math.Abs(snapshot.DpiY - _surfaceDpiY) >= 0.01)
         {
             _rasterSurface = new WriteableBitmap(
                 snapshot.PixelWidth,

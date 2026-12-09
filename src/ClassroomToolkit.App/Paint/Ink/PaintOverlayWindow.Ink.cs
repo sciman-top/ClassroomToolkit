@@ -35,7 +35,9 @@ public partial class PaintOverlayWindow
         }
         var photoInkModeActive = IsPhotoInkModeActive();
         var erasePrimary = photoInkModeActive ? ToPhotoGeometry(geometry) : geometry;
-        var eraseFallback = photoInkModeActive ? geometry : null;
+        // 照片/PDF 模式下全部笔迹均存于照片坐标系；不得回退使用屏幕坐标系 geometry 做 Exclude，
+        // 否则缩放或平移后会把照片坐标恰好落在当前屏幕点处的无关笔迹隔空误擦。
+        Geometry? eraseFallback = null;
         if (erasePrimary == null)
         {
             return false;

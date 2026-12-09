@@ -469,7 +469,6 @@ internal sealed partial class MarkerBrushRenderer : IBrushRenderer
                 var stableChunk = BuildPreviewGeometryForRange(appendStart, basePointCount, MarkerTaperEdges.None);
                 _previewBaseSourcePointsBuilt += basePointCount - appendStart;
                 _previewBasePointCount = basePointCount;
-                _previewBaseChunkEndIndices.Add(basePointCount);
                 if (stableChunk != null)
                 {
                     if (stableChunk.CanFreeze)
@@ -477,6 +476,7 @@ internal sealed partial class MarkerBrushRenderer : IBrushRenderer
                         stableChunk.Freeze();
                     }
                     _previewBaseGeometry!.Children.Add(stableChunk);
+                    _previewBaseChunkEndIndices.Add(basePointCount);
                 }
             }
 

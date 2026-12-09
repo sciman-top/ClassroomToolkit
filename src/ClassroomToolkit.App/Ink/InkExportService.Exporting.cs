@@ -83,7 +83,6 @@ public sealed partial class InkExportService
             Directory.CreateDirectory(exportDir);
 
             var dpiScale = Math.Max(0.0001, options.Dpi / 96.0);
-            var renderedPageCache = new Dictionary<int, BitmapSource>();
             foreach (var page in pagesWithInk)
             {
                 var pageIndex = page.PageIndex;
@@ -96,7 +95,9 @@ public sealed partial class InkExportService
                     continue;
                 }
 
-                var background = GetOrRenderPdfPage(renderedPageCache, pdfDoc, pageIndex, options.Dpi);
+                // pagesWithInk 已按 PageIndex 去重，单页渲染完直接合成落盘并释放位图引用，
+                // 避免并发导出大 PDF 时在内存常驻整份高 DPI 位图。
+                var background = RenderPdfPageSafely(pdfDoc, pageIndex, options.Dpi);
                 if (background == null)
                 {
                     result.FailedCount++;

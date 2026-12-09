@@ -333,7 +333,9 @@ public partial class PaintOverlayWindow
             }
             // In non-record mode we may only have rasterized strokes (no vector stroke list).
             // Avoid clearing the surface during redraw, otherwise freshly written ink disappears on pointer-up.
-            if (!_inkRecordEnabled)
+            // 照片/PDF 模式始终按向量记录（ShouldRecordRuntimeInkStroke() == true），即使 _inkRecordEnabled 为 false
+            // 也必须在清空/撤销至空页时清屏。
+            if (!ShouldRecordRuntimeInkStroke())
             {
                 _perfRedrawSurface.Add(redrawSw.Elapsed.TotalMilliseconds, Dispatcher.CheckAccess());
                 if (IsCrossPageFirstInputTraceActive())
