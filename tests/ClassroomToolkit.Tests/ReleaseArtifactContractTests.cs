@@ -79,10 +79,15 @@ public sealed class ReleaseArtifactContractTests
     {
         var source = ReadScript("prepare-release-artifacts.ps1");
 
+        source.Should().Contain("Assert-SafeReleaseVersionSegment -Value $Version");
         source.Should().Contain("Resolve-ReleaseSourceCommit");
         source.Should().Contain("Get-DeliveryArtifactHashes");
         source.Should().Contain("Write-DeliveryChecksums");
         source.Should().Contain("SHA256SUMS.txt");
+
+        var distribution = ReadScript("prepare-distribution.ps1");
+        distribution.Should().Contain("where pwsh >nul 2>&1");
+        distribution.Should().Contain("powershell -NoProfile -ExecutionPolicy Bypass -File \"%~dp0bootstrap-runtime.ps1\"");
     }
 
     [Fact]

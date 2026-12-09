@@ -49,9 +49,15 @@ jobs:
       - name: Resolve release variables
         id: release_vars
         shell: pwsh
+        env:
+          GH_EVENT_NAME: ${{ github.event_name }}
+          GH_REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_PACKAGE_MODE: ${{ inputs.package_mode }}
+          INPUT_RUN_PREFLIGHT: ${{ inputs.run_preflight }}
         run: |
-          if ("${{ github.event_name }}" -eq "push") {
-            $refName = "${{ github.ref_name }}"
+          if ($env:GH_EVENT_NAME -eq "push") {
+            $refName = $env:GH_REF_NAME
             if ($refName.StartsWith("v")) {
               $version = $refName.Substring(1)
             } else {
@@ -60,13 +66,16 @@ jobs:
             $packageMode = "all"
             $runPreflight = "true"
           } else {
-            $version = "${{ inputs.version }}"
-            $packageMode = "${{ inputs.package_mode }}"
-            $runPreflight = "${{ inputs.run_preflight }}"
+            $version = $env:INPUT_VERSION
+            $packageMode = $env:INPUT_PACKAGE_MODE
+            $runPreflight = $env:INPUT_RUN_PREFLIGHT
           }
 
           if ([string]::IsNullOrWhiteSpace($version)) {
             throw "Version is empty."
+          }
+          if ($version -notmatch '^[0-9A-Za-z._-]+$' -or $version -eq '.' -or $version -eq '..' -or $version.Contains('..')) {
+            throw "Invalid release version segment: $version"
           }
 
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
@@ -83,10 +92,13 @@ jobs:
 
       - name: Build release artifacts
         shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.release_vars.outputs.version }}
+          RELEASE_PACKAGE_MODE: ${{ steps.release_vars.outputs.package_mode }}
         run: |
           pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/release/prepare-release-artifacts.ps1 `
-            -Version "${{ steps.release_vars.outputs.version }}" `
-            -PackageMode "${{ steps.release_vars.outputs.package_mode }}" `
+            -Version $env:RELEASE_VERSION `
+            -PackageMode $env:RELEASE_PACKAGE_MODE `
             -Configuration Release `
             -EnsureRuntimeInstaller `
             -AllowOverwriteVersion

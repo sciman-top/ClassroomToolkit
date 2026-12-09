@@ -24,6 +24,13 @@ public sealed class BlockingSleepUsageContractTests
 
         foreach (var file in Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories))
         {
+            var relativePath = TestPathHelper.GetRelativeRepoPath(file).Replace('\\', '/');
+            if (relativePath.Contains("/obj/", StringComparison.OrdinalIgnoreCase)
+                || relativePath.Contains("/bin/", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             var lines = File.ReadAllLines(file);
             for (var index = 0; index < lines.Length; index++)
             {
@@ -32,7 +39,6 @@ public sealed class BlockingSleepUsageContractTests
                     continue;
                 }
 
-                var relativePath = TestPathHelper.GetRelativeRepoPath(file).Replace('\\', '/');
                 var signature = $"{relativePath}|{lines[index].Trim()}";
                 if (AllowedSleepUsage.Contains(signature))
                 {

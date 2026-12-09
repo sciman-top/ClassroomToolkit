@@ -35,6 +35,13 @@ public sealed class ExceptionHandlingCatchContractTests
 
         foreach (var file in Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories))
         {
+            var relativePath = TestPathHelper.GetRelativeRepoPath(file).Replace('\\', '/');
+            if (relativePath.Contains("/obj/", StringComparison.OrdinalIgnoreCase)
+                || relativePath.Contains("/bin/", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             var lines = File.ReadAllLines(file);
             for (var index = 0; index < lines.Length; index++)
             {
@@ -43,7 +50,6 @@ public sealed class ExceptionHandlingCatchContractTests
                     continue;
                 }
 
-                var relativePath = TestPathHelper.GetRelativeRepoPath(file).Replace('\\', '/');
                 offenders.Add($"{relativePath}:{index + 1}");
             }
         }

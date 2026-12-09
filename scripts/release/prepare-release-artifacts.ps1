@@ -72,6 +72,8 @@ function Write-DeliveryChecksums {
     Set-Content -LiteralPath $sumPath -Value $lines -Encoding UTF8
 }
 
+Assert-SafeReleaseVersionSegment -Value $Version
+
 $installerArguments = @(
     "-Version", $Version,
     "-PackageMode", $PackageMode,

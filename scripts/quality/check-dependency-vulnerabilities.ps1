@@ -37,9 +37,9 @@ function Get-VulnerabilityRowsFromDotnetOutput {
         }
 
         $package = $tokens[0]
+        $resolved = $tokens[$tokens.Count - 3]
         $severity = $tokens[$tokens.Count - 2]
         $advisory = $tokens[$tokens.Count - 1]
-        $resolved = $tokens[2]
 
         $rows += [pscustomobject]@{
             package = $package

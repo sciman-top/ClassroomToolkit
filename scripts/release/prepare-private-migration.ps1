@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
     [string]$Version,
@@ -81,15 +81,16 @@ if ($payloadFiles.Count -eq 0) {
 
 $files = @($payloadFiles | ForEach-Object {
     [ordered]@{
-        relative_path = $_.FullName.Substring($payloadRoot.Length).TrimStart('\\').Replace('\\', '/')
+        relative_path = $_.FullName.Substring($payloadRoot.Length).TrimStart('\').Replace('\', '/')
         sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
         length = $_.Length
     }
 })
-$sourceCommit = (& git rev-parse HEAD).Trim()
-if ($LASTEXITCODE -ne 0) {
+$rawCommit = & git rev-parse HEAD
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace([string]$rawCommit)) {
     throw "Unable to resolve current source commit."
 }
+$sourceCommit = ([string]$rawCommit).Trim()
 
 $manifest = [ordered]@{
     version = $Version

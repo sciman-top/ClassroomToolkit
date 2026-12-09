@@ -163,8 +163,8 @@ finally {
     $env:DOTNET_CLI_UI_LANGUAGE = $previousLanguage
 }
 
-$stableRows = Get-PackageRowsFromDotnetOutput -Lines @($stableOutput)
-$preRows = Get-PackageRowsFromDotnetOutput -Lines @($preOutput)
+$stableRows = @(Get-PackageRowsFromDotnetOutput -Lines @($stableOutput))
+$preRows = @(Get-PackageRowsFromDotnetOutput -Lines @($preOutput))
 
 if ($stableRows.Count -eq 0) {
     if ($preRows.Count -gt 0) {

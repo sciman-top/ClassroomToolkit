@@ -39,6 +39,10 @@ jobs:
           -m:1
           --filter "Gate=CoreContract"
 
+      - name: Hotspot Line Budgets
+        shell: pwsh
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/quality/check-hotspot-line-budgets.ps1
+
       - name: Upload Stable Test Summary
         if: always()
         uses: actions/upload-artifact@v7
