@@ -1,8 +1,8 @@
 # AGENTS.md - ClassroomToolkit
 **项目契约**: 2.0
-**全局规则复核**: 9.94
+**全局规则复核**: 9.95
 **类型**: Windows WPF (.NET 10)
-**最后更新**: 2026-11-28
+**最后更新**: 2026-12-23
 
 ## 1. 当前落点与目标归宿
 - source of truth：`ClassroomToolkit.sln`、运行时代码与兼容性测试。
