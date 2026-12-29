@@ -58,7 +58,10 @@ public partial class PaintSettingsDialog
     {
         var current = CaptureSceneSectionStateFromControls();
         var initial = _initialSceneSectionState;
-        return current.InkSaveEnabled != initial.InkSaveEnabled
+        return current.ControlMsPpt != initial.ControlMsPpt
+            || current.ControlWpsPpt != initial.ControlWpsPpt
+            || current.InkCacheEnabled != initial.InkCacheEnabled
+            || current.InkSaveEnabled != initial.InkSaveEnabled
             || current.InkExportScope != initial.InkExportScope
             || current.InkExportMaxParallelFiles != initial.InkExportMaxParallelFiles
             || current.PhotoCrossPageDisplay != initial.PhotoCrossPageDisplay

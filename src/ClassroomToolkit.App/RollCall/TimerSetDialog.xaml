@@ -8,12 +8,13 @@
         ResizeMode="NoResize"
         WindowStyle="None"
         AllowsTransparency="True"
+        ShowInTaskbar="False"
         Background="{x:Null}">
 
     <Window.Resources>
         <Style x:Key="Style_TimerCompactStepperButton" TargetType="Button" BasedOn="{StaticResource CTK.IconButton}">
-            <Setter Property="Width" Value="{StaticResource Size_Button_Icon_Compact}"/>
-            <Setter Property="Height" Value="{StaticResource Size_Button_Icon_Compact}"/>
+            <Setter Property="Width" Value="{StaticResource CTK.Size.Button.Default}"/>
+            <Setter Property="Height" Value="{StaticResource CTK.Size.Button.Default}"/>
             <Setter Property="FontSize" Value="{StaticResource CTK.FontSize.Section}"/>
             <Setter Property="FontWeight" Value="{StaticResource CTK.FontWeight.Emphasis}"/>
             <Setter Property="Foreground" Value="{DynamicResource Brush_Primary}"/>
@@ -64,8 +65,10 @@
                     </Grid.RowDefinitions>
 
                     <Grid Grid.Row="0" Margin="0,0,0,8">
-                        <TextBlock Text="分钟" Style="{StaticResource Style_FieldLabelText}"
-                                   ToolTip="输入 0-150；滑杆 0-25。"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="分钟" Style="{StaticResource Style_FieldLabelText}"/>
+                            <TextBlock Text="范围 0–150 分" Style="{StaticResource Style_HelperText}"/>
+                        </StackPanel>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <Button x:Name="MinutesDownButton" Content="−" Margin="0,0,2,0"
                                     Style="{StaticResource Style_TimerCompactStepperButton}"
@@ -122,8 +125,8 @@
             </Border>
 
             <StackPanel Grid.Row="4" Style="{StaticResource Style_DialogShellActionBar}">
-                <Button Content="取消" Style="{StaticResource Style_DialogShellSecondaryActionButton}" Click="OnCancel"/>
-                <Button Content="确定" Style="{StaticResource Style_DialogShellPrimaryActionButton}" Click="OnConfirm"/>
+                <Button Content="取消" IsCancel="True" Style="{StaticResource Style_DialogShellSecondaryActionButton}" Click="OnCancel"/>
+                <Button Content="确定" IsDefault="True" Style="{StaticResource Style_DialogShellPrimaryActionButton}" Click="OnConfirm"/>
             </StackPanel>
         </Grid>
     </Border>

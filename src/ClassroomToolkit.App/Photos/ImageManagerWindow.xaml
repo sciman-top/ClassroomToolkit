@@ -18,7 +18,6 @@
         <converters:PdfFontWeightConverter x:Key="PdfFontWeightConverter"/>
         <local:FolderVisibilityConverter x:Key="FolderVisibilityConverter"/>
         <local:FileVisibilityConverter x:Key="FileVisibilityConverter"/>
-        <local:PdfBackgroundConverter x:Key="PdfBackgroundConverter"/>
 
         <Style x:Key="Style_ImageManagerToolbarButton" TargetType="Button" BasedOn="{StaticResource CTK.Button.Secondary}">
             <Setter Property="Height" Value="{StaticResource Size_Touch_Target_Min}"/>
@@ -45,7 +44,7 @@
 
     </Window.Resources>
 
-    <Border Style="{StaticResource Style_ManagementShellWindowBorder}" Margin="10">
+    <Border Style="{StaticResource Style_ManagementShellWindowBorder}" Margin="0" CornerRadius="0">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -102,12 +101,12 @@
                             <Button
                                     Content="收藏"
                                     Margin="0,0,4,0"
+                                    MinWidth="68"
+                                    Height="{StaticResource Size_Touch_Target_Min}"
+                                    Padding="10,5"
                                     VerticalContentAlignment="Center"
                                     Click="OnAddFavoriteClick"
-                                    Style="{StaticResource Style_ImageManagerToolbarButton}"
-                                    Background="{DynamicResource Gradient_Success}"
-                                    BorderBrush="{DynamicResource CTK.Brush.Warning}"
-                                    Foreground="{DynamicResource CTK.Brush.Text.OnPrimary}"
+                                    Style="{StaticResource CTK.Button.Primary}"
                                     FontSize="{StaticResource FontSize_Body_S}"
                                     HorizontalAlignment="Stretch"/>
                             <Button
@@ -141,9 +140,9 @@
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-                                        <Button Grid.Column="0" Width="28" Height="28" Margin="0,0,6,0"
+                                        <Button Grid.Column="0" Width="34" Height="34" Margin="0,0,6,0"
                                                 Padding="0" ToolTip="取消收藏（保留最近）"
-                                                MinWidth="32" MinHeight="32"
+                                                MinWidth="34" MinHeight="34"
                                                 Foreground="{DynamicResource Brush_Text_Primary}"
                                                 Click="OnFavoriteStarToggleClick"
                                                 Tag="{Binding Path}"
@@ -179,9 +178,9 @@
                                                 <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
-                                            <Button Grid.Column="0" Width="28" Height="28" Margin="0,0,6,0"
+                                            <Button Grid.Column="0" Width="34" Height="34" Margin="0,0,6,0"
                                                     Padding="0" ToolTip="加入收藏"
-                                                    MinWidth="32" MinHeight="32"
+                                                    MinWidth="34" MinHeight="34"
                                                     Foreground="{DynamicResource Brush_Text_Primary}"
                                                     Click="OnRecentStarToggleClick"
                                                     Tag="{Binding Path}"
@@ -263,11 +262,11 @@
                         <StackPanel Grid.Column="0" Orientation="Horizontal">
                             <Button x:Name="BackButton" ToolTip="后退" Margin="0,0,6,0"
                                     Click="OnBackClick" IsEnabled="{Binding IsBackButtonEnabled}" Style="{StaticResource Style_ImageManagerToolbarIconButton}">
-                                <Path Data="{StaticResource Icon_Back}" Fill="{DynamicResource Brush_Text_Primary}" Stretch="Uniform" Width="14" Height="14"/>
+                                <Path Data="{StaticResource Icon_Back}" Fill="{DynamicResource Brush_Text_Primary}" Stretch="Uniform" Width="{StaticResource Size_Icon_Glyph_MD}" Height="{StaticResource Size_Icon_Glyph_MD}"/>
                             </Button>
                             <Button x:Name="ForwardButton" ToolTip="前进" Margin="0,0,6,0"
                                     Click="OnForwardClick" IsEnabled="{Binding IsForwardButtonEnabled}" Style="{StaticResource Style_ImageManagerToolbarIconButton}">
-                                <Path Data="{StaticResource Icon_Forward}" Fill="{DynamicResource Brush_Text_Primary}" Stretch="Uniform" Width="14" Height="14"/>
+                                <Path Data="{StaticResource Icon_Forward}" Fill="{DynamicResource Brush_Text_Primary}" Stretch="Uniform" Width="{StaticResource Size_Icon_Glyph_MD}" Height="{StaticResource Size_Icon_Glyph_MD}"/>
                             </Button>
                             <Button x:Name="UpButton" ToolTip="上一级" Margin="0,0,10,0"
                                     Click="OnUpClick" Style="{StaticResource Style_ImageManagerToolbarIconButton}">
@@ -277,20 +276,20 @@
                         </StackPanel>
 
                         <WrapPanel Grid.Column="1" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
-                            <ToggleButton x:Name="ListViewButton" ToolTip="列表视图" Width="68" Margin="0,0,6,0"
+                            <ToggleButton x:Name="ListViewButton" ToolTip="列表视图" Width="74" Margin="0,0,6,0"
                                           Click="OnViewModeClick" Style="{StaticResource Style_ImageManagerToolbarToggleButton}">
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <Path Data="{StaticResource Icon_ViewList}" Fill="{x:Null}" Stroke="{DynamicResource Brush_Text_Primary}" StrokeThickness="1.5" Stretch="Uniform"
+                                    <Path Data="{StaticResource Icon_ViewList}" Fill="{x:Null}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="1.5" Stretch="Uniform"
                                           Width="{StaticResource Size_Icon_Glyph_MD}" Height="{StaticResource Size_Icon_Glyph_MD}"/>
-                                    <TextBlock Text="列表" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Brush_Text_Primary}" FontSize="{StaticResource FontSize_Body_S}"/>
+                                    <TextBlock Text="列表" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" FontSize="{StaticResource FontSize_Body_S}"/>
                                 </StackPanel>
                             </ToggleButton>
                             <ToggleButton x:Name="ThumbnailViewButton" ToolTip="缩略图视图" Width="78" Margin="0,0,10,0"
                                           Click="OnViewModeClick" Style="{StaticResource Style_ImageManagerToolbarToggleButton}">
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <Path Data="{StaticResource Icon_ViewGrid}" Fill="{x:Null}" Stroke="{DynamicResource Brush_Text_Primary}" StrokeThickness="1.5" Stretch="Uniform"
+                                    <Path Data="{StaticResource Icon_ViewGrid}" Fill="{x:Null}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="1.5" Stretch="Uniform"
                                           Width="{StaticResource Size_Icon_Glyph_MD}" Height="{StaticResource Size_Icon_Glyph_MD}"/>
-                                    <TextBlock Text="缩略" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Brush_Text_Primary}" FontSize="{StaticResource FontSize_Body_S}"/>
+                                    <TextBlock Text="缩略" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" FontSize="{StaticResource FontSize_Body_S}"/>
                                 </StackPanel>
                             </ToggleButton>
                             <TextBlock Text="大小" Foreground="{DynamicResource Brush_Text_Secondary}" FontSize="{StaticResource FontSize_Body_M}"
@@ -365,7 +364,7 @@
                                             
                                             <Border Background="{DynamicResource Brush_OverlayMask}" CornerRadius="{StaticResource CTK.Radius.Small}" Padding="4,1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                                                     Margin="0,0,2,2" Visibility="{Binding PageBadgeVisibility}">
-                                                <TextBlock Text="{Binding PageBadge}" Foreground="{DynamicResource Brush_Text_Primary}" FontSize="{StaticResource FontSize_Body_S}" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding PageBadge}" Foreground="{DynamicResource CTK.Brush.Text.OnOverlay}" FontSize="{StaticResource FontSize_Body_S}" FontWeight="SemiBold"/>
                                             </Border>
                                         </Grid>
                                     </Border>

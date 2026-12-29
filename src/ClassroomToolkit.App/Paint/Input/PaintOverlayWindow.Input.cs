@@ -146,6 +146,11 @@ public partial class PaintOverlayWindow
 
     private void ReleasePointerInput()
     {
+        // Guard against synchronous LostMouseCapture/LostStylusCapture events
+        // raised during an intentional release (e.g., after committing the first
+        // edge of a multi-step Triangle draft on pointer-up).
+        var previousCleanupInProgress = _pointerCleanupInProgress;
+        _pointerCleanupInProgress = true;
         try
         {
             SafeActionExecutionExecutor.TryExecute(
@@ -170,6 +175,7 @@ public partial class PaintOverlayWindow
         }
         finally
         {
+            _pointerCleanupInProgress = previousCleanupInProgress;
             // The global drawing latch must be cleared even when WPF has already
             // torn down one of the captures during window close/deactivation.
             PaintModeManager.Instance.IsDrawing = false;

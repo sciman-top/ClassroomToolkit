@@ -37,7 +37,7 @@
             <Border Grid.Row="1" Margin="20,16,20,8" Style="{StaticResource Style_SettingCardBorder}" Padding="14">
                 <StackPanel>
                     <TextBlock Text="主题" Style="{StaticResource Style_FieldLabelText}" Margin="0,0,0,8"/>
-                    <RadioButton x:Name="MidnightTealRadio" GroupName="Theme" Margin="0,0,0,8" MinHeight="36"
+                    <RadioButton x:Name="MidnightTealRadio" GroupName="Theme" Margin="0,0,0,8" MinHeight="{StaticResource Size_Touch_Target_Min}"
                                  Checked="OnThemeChecked" Tag="MidnightTeal">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="课堂深色（推荐）" VerticalAlignment="Center"/>
@@ -49,7 +49,7 @@
                             </Border>
                         </StackPanel>
                     </RadioButton>
-                    <RadioButton x:Name="BlackboardRadio" GroupName="Theme" Margin="0,0,0,8" MinHeight="36"
+                    <RadioButton x:Name="BlackboardRadio" GroupName="Theme" Margin="0,0,0,8" MinHeight="{StaticResource Size_Touch_Target_Min}"
                                  Checked="OnThemeChecked" Tag="Blackboard">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="黑板护眼" VerticalAlignment="Center"/>
@@ -61,7 +61,7 @@
                             </Border>
                         </StackPanel>
                     </RadioButton>
-                    <RadioButton x:Name="LightRadio" GroupName="Theme" MinHeight="36"
+                    <RadioButton x:Name="LightRadio" GroupName="Theme" MinHeight="{StaticResource Size_Touch_Target_Min}"
                                  Checked="OnThemeChecked" Tag="Light">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="明亮" VerticalAlignment="Center"/>
@@ -80,7 +80,7 @@
 
             <StackPanel Grid.Row="2" Style="{StaticResource Style_DialogShellActionBar}">
                 <Button x:Name="RestoreDefaultsButton" Content="恢复默认" Style="{StaticResource Style_DialogShellSecondaryActionButton_Wide}" Click="OnRestoreDefaultsClick"/>
-                <Button Content="完成" Style="{StaticResource Style_DialogShellPrimaryActionButton}" Click="OnClose"/>
+                <Button Content="完成" IsDefault="True" IsCancel="True" Style="{StaticResource Style_DialogShellPrimaryActionButton}" Click="OnClose"/>
             </StackPanel>
         </Grid>
     </Border>

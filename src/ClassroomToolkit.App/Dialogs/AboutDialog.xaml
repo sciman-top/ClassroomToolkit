@@ -108,14 +108,15 @@
             </Border>
 
             <StackPanel Grid.Row="2" Style="{StaticResource Style_DialogShellActionBar}">
-                <Button Content="复制信息"
+                <Button x:Name="CopyInfoButton"
+                        Content="复制信息"
                         Style="{StaticResource Style_DialogShellSecondaryActionButton}"
-                        Height="{StaticResource Size_Button_Action_Height_Compact}"
-                        ToolTip="复制"
+                        ToolTip="复制软件信息"
                         Click="OnCopyInfoClick"/>
                 <Button Content="关闭"
+                        IsDefault="True"
+                        IsCancel="True"
                         Style="{StaticResource Style_DialogShellPrimaryActionButton}"
-                        Height="{StaticResource Size_Button_Action_Height_Compact}"
                         ToolTip="关闭"
                         Click="OnCloseClick"/>
             </StackPanel>

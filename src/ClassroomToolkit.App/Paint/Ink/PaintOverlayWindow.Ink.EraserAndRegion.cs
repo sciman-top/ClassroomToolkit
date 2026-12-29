@@ -82,10 +82,10 @@ public partial class PaintOverlayWindow
         {
             _regionRect = new WpfRectangle
             {
-                Stroke = new SolidColorBrush(MediaColor.FromArgb(200, 255, 200, 60)),
+                Stroke = new SolidColorBrush(MediaColor.FromArgb(230, 235, 92, 62)),
                 StrokeThickness = InkInputRuntimeDefaults.RegionSelectionStrokeThicknessDip,
                 StrokeDashArray = new DoubleCollection { 6, 4 },
-                Fill = new SolidColorBrush(MediaColor.FromArgb(30, 255, 200, 60)),
+                Fill = new SolidColorBrush(MediaColor.FromArgb(42, 235, 92, 62)),
                 IsHitTestVisible = false
             };
             PreviewCanvas.Children.Add(_regionRect);

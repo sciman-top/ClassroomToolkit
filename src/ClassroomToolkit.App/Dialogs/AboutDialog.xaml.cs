@@ -29,11 +29,13 @@ public partial class AboutDialog : Window
     private void OnDialogLoaded(object sender, RoutedEventArgs e)
     {
         WindowPlacementHelper.EnsureVisible(this);
-        VersionText.Text = $"Version {ResolveDisplayVersion()}";
+        VersionText.Text = $"版本 {ResolveDisplayVersion()}";
     }
 
     private void OnDialogClosed(object? sender, EventArgs e)
     {
+        UpdateAutoCheckCheck.Checked -= OnUpdateAutoCheckChanged;
+        UpdateAutoCheckCheck.Unchecked -= OnUpdateAutoCheckChanged;
         Loaded -= OnDialogLoaded;
         Closed -= OnDialogClosed;
     }
@@ -87,11 +89,27 @@ public partial class AboutDialog : Window
         try
         {
             System.Windows.Clipboard.SetText(payload);
+            ShowCopySuccessFeedback();
         }
         catch (Exception ex) when (ClassroomToolkit.App.AppGlobalExceptionHandling.IsNonFatal(ex))
         {
             // Ignore clipboard failures in locked environments.
         }
+    }
+
+    private void ShowCopySuccessFeedback()
+    {
+        CopyInfoButton.Content = "已复制";
+        var timer = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(1.5)
+        };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            CopyInfoButton.Content = "复制信息";
+        };
+        timer.Start();
     }
 
     private void OnTitleBarDrag(object sender, System.Windows.Input.MouseButtonEventArgs e)

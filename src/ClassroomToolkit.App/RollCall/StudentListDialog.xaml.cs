@@ -15,6 +15,10 @@ public partial class StudentListDialog : Window
         InitializeComponent();
         _students = students ?? Array.Empty<StudentListItem>();
         StudentItems.ItemsSource = _students;
+        var calledCount = _students.Count(s => s.Called);
+        CalledSummaryText.Text = _students.Count == 0
+            ? "当前班级暂无学生"
+            : $"已点 {calledCount} / 共 {_students.Count} 人";
         Loaded += OnWindowLoaded;
         Closed += OnWindowClosed;
     }
@@ -34,43 +38,19 @@ public partial class StudentListDialog : Window
     }
 
     /// <summary>
-    /// 根据学生人数自动调整窗口大小
+    /// 根据学生人数自动调整窗口大小并居中
     /// </summary>
     private void AdjustWindowSize()
     {
-        if (_students.Count == 0) return;
-
-        const double itemHeight = 60;  // 卡片高度（含边距）
-        const double headerHeight = 56;
-        const double footerHeight = 50;
-        const double windowBorderMargin = 20;
-
-        // 固定 10 列，方便教师按学号序号快速定位所在位置。
-        const int columns = 10;
-        var rows = (int)Math.Ceiling(_students.Count / (double)columns);
-
-        // 计算所需内容高度
-        var contentHeight = rows * itemHeight;
-
-        // 计算理想的总高度
-        var idealHeight = headerHeight + contentHeight + footerHeight + windowBorderMargin + 20;
-
-        // 限制最大高度为屏幕高度的 85%
-        var screenHeight = SystemParameters.WorkArea.Height;
-        var screenWidth = SystemParameters.WorkArea.Width;
-        var maxHeight = screenHeight * 0.85;
-
-        // 设置初始窗口大小，但允许用户调整
+        var workArea = SystemParameters.WorkArea;
+        MaxHeight = workArea.Height * 0.92;
         Width = 1120;
-        Height = Math.Min(idealHeight, maxHeight);
-
-        // 设置最小尺寸以确保内容可见
         MinWidth = 980;
-        MinHeight = Math.Min(400, maxHeight);
+        UpdateLayout();
 
-        // 居中显示
-        Left = (screenWidth - Width) / 2;
-        Top = (screenHeight - Height) / 2;
+        var targetHeight = ActualHeight > 0 ? ActualHeight : Height;
+        Left = workArea.Left + (workArea.Width - Width) / 2;
+        Top = workArea.Top + Math.Max(0, (workArea.Height - targetHeight) / 2);
     }
 
     public int? SelectedIndex { get; private set; }

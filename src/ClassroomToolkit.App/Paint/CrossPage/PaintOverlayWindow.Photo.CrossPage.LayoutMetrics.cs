@@ -17,7 +17,7 @@ public partial class PaintOverlayWindow
 
         if (_neighborPageHeightCache.TryGetValue(pageIndex, out var cachedHeight) && cachedHeight > 0)
         {
-            if (!_photoDocumentIsPdf && !allowSynchronousResolve)
+            if (!allowSynchronousResolve)
             {
                 return cachedHeight;
             }

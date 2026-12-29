@@ -116,6 +116,15 @@ public sealed class UiV2ComponentRegressionTests
         Contrast(colors["CTK.Color.TextOnPrimary"], colors["CTK.Color.Primary"]).Should().BeGreaterThanOrEqualTo(4.5);
         Contrast(colors["CTK.Color.Warning"], colors["CTK.Color.WarningSoft"]).Should().BeGreaterThanOrEqualTo(4.5);
         Contrast(colors["CTK.Color.BorderDefault"], "#FFFFFF").Should().BeGreaterThanOrEqualTo(3.0);
+        Contrast(colors["CTK.Color.TextOnOverlay"], "#000000").Should().BeGreaterThanOrEqualTo(7.0);
+    }
+
+    [Fact]
+    public void TextBoxTemplate_ShouldBindScrollBarVisibilityInsteadOfHidingIt()
+    {
+        var widgetStyles = Read("src/ClassroomToolkit.App/Assets/Styles/WidgetStyles.xaml");
+        widgetStyles.Should().Contain("HorizontalScrollBarVisibility=\"{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}\"");
+        widgetStyles.Should().Contain("VerticalScrollBarVisibility=\"{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}\"");
     }
 
     private static XDocument Load(string relativePath) => XDocument.Load(TestPathHelper.ResolveRepoPath(relativePath.Split('/')));

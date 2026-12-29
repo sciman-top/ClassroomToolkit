@@ -24,8 +24,14 @@ public partial class InkSettingsDialog : Window
         InkPhotoPathBox.Text = settings.InkPhotoRootPath;
         InkRecordCheck.Checked += OnInkRecordToggleChanged;
         InkRecordCheck.Unchecked += OnInkRecordToggleChanged;
+        Loaded += OnDialogLoaded;
         Closed += OnDialogClosed;
         UpdateInkRecordState();
+    }
+
+    private void OnDialogLoaded(object sender, RoutedEventArgs e)
+    {
+        WindowPlacementHelper.EnsureVisible(this);
     }
 
     private void OnInkRecordToggleChanged(object? sender, RoutedEventArgs e)
@@ -37,7 +43,26 @@ public partial class InkSettingsDialog : Window
     {
         InkRecordCheck.Checked -= OnInkRecordToggleChanged;
         InkRecordCheck.Unchecked -= OnInkRecordToggleChanged;
+        Loaded -= OnDialogLoaded;
         Closed -= OnDialogClosed;
+    }
+
+    private void OnBrowseInkPathClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = "选择笔迹保存目录"
+        };
+        var current = (InkPhotoPathBox.Text ?? string.Empty).Trim();
+        if (!string.IsNullOrWhiteSpace(current) && System.IO.Directory.Exists(current))
+        {
+            dialog.InitialDirectory = current;
+        }
+
+        if (dialog.ShowDialog(this) == true && !string.IsNullOrWhiteSpace(dialog.FolderName))
+        {
+            InkPhotoPathBox.Text = dialog.FolderName;
+        }
     }
 
     private void OnConfirm(object sender, RoutedEventArgs e)
@@ -86,6 +111,7 @@ public partial class InkSettingsDialog : Window
         InkReplayPreviousCheck.IsEnabled = enabled;
         InkRetentionDaysBox.IsEnabled = enabled;
         InkPhotoPathBox.IsEnabled = enabled;
+        BrowseInkPathButton.IsEnabled = enabled;
         if (!enabled)
         {
             InkReplayPreviousCheck.IsChecked = false;

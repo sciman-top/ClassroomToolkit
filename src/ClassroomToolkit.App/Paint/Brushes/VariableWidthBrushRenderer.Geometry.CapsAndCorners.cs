@@ -101,10 +101,12 @@ internal partial class VariableWidthBrushRenderer
                     * nibStrengthFactor
                     * skewSign;
 
+        double minEndpointWidth = Math.Max(0.14, _baseSize * 0.015);
+        double maxEndpointWidth = Math.Max(minEndpointWidth, _baseSize * _config.MaxStrokeWidthMultiplier);
         double width = Math.Clamp(
             isEnd ? samples[lastIndex].Width : samples[0].Width,
-            Math.Max(0.14, _baseSize * 0.015),
-            _baseSize * _config.MaxStrokeWidthMultiplier);
+            minEndpointWidth,
+            maxEndpointWidth);
         double baseForTip = isEnd ? width : Math.Min(_baseSize * 0.8, width * 0.95);
 
         double tipLen = ClampTipLength(baseForTip);
@@ -123,10 +125,9 @@ internal partial class VariableWidthBrushRenderer
                 configuredTaperLength * 0.32,
                 shoulderWidth * 0.72);
             tipLen = Math.Max(tipLen, exposedTipLength);
-            tipLen = Math.Clamp(
-                tipLen,
-                Math.Max(1.5, _baseSize * 0.18),
-                Math.Max(2.0, shoulderWidth * 1.05));
+            double maxTipLength = Math.Max(2.0, shoulderWidth * 1.05);
+            double minTipLength = Math.Min(Math.Max(1.5, _baseSize * 0.18), maxTipLength);
+            tipLen = Math.Clamp(tipLen, minTipLength, maxTipLength);
         }
         double dryFactor = Math.Clamp(1.0 - _lastInkFlow, 0, 1);
         tipLen *= Lerp(0.9, 1.25, dryFactor);

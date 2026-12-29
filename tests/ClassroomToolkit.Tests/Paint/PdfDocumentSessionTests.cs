@@ -114,6 +114,22 @@ public sealed class PdfDocumentSessionTests
         (await background.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken)).Should().NotBeNull();
     }
 
+    [Fact]
+    public void TryGetPageSize_ShouldCachePageSizeAcrossCallsAndClearOnClose()
+    {
+        using var session = new PdfDocumentSession();
+        var document = new FakePdfDocumentHost(pageCount: 2);
+        session.SetDocument(document, document.PageCount);
+
+        session.TryGetPageSize(1, out var firstSize).Should().BeTrue();
+        session.TryGetPageSize(1, out var secondSize).Should().BeTrue();
+        firstSize.Should().Be(secondSize);
+        document.PageSizeQueryCount.Should().Be(1);
+
+        session.Close();
+        session.TryGetPageSize(1, out _).Should().BeFalse();
+    }
+
     private sealed class BlockingPdfDocumentHost : IPdfDocumentHost
     {
         private readonly ManualResetEventSlim _renderRelease;
@@ -128,10 +144,13 @@ public sealed class PdfDocumentSessionTests
 
         public int RenderCount { get; private set; }
 
+        public int PageSizeQueryCount { get; private set; }
+
         public bool Disposed { get; private set; }
 
         public bool TryGetPageSize(int pageIndex, out SizeF size)
         {
+            PageSizeQueryCount++;
             size = new SizeF(100, 100);
             return !Disposed && pageIndex >= 1 && pageIndex <= PageCount;
         }
@@ -172,10 +191,13 @@ public sealed class PdfDocumentSessionTests
 
         public int RenderCount { get; private set; }
 
+        public int PageSizeQueryCount { get; private set; }
+
         public bool Disposed { get; private set; }
 
         public bool TryGetPageSize(int pageIndex, out SizeF size)
         {
+            PageSizeQueryCount++;
             size = new SizeF(100, 100);
             return !Disposed && pageIndex >= 1 && pageIndex <= PageCount;
         }

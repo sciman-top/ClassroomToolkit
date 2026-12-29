@@ -25,7 +25,6 @@ public partial class PhotoOverlayWindow : Window
         PhotoFileFingerprint? Fingerprint);
 
     private readonly DispatcherTimer _autoCloseTimer;
-    private readonly System.Windows.Media.Brush _defaultLoadingMaskBrush;
     private DateTime _autoCloseDueUtc;
     private string? _currentStudentId;
     private string? _currentPhotoPath;
@@ -57,7 +56,6 @@ public partial class PhotoOverlayWindow : Window
             Interval = TimeSpan.FromSeconds(1)
         };
         _autoCloseTimer.Tick += OnAutoCloseTick;
-        _defaultLoadingMaskBrush = LoadingMask.Background;
         SourceInitialized += OnOverlaySourceInitialized;
         Closed += OnOverlayClosed;
     }
@@ -334,15 +332,16 @@ public partial class PhotoOverlayWindow : Window
         Canvas.SetLeft(PhotoImage, photoLeft);
         Canvas.SetTop(PhotoImage, photoTop);
 
-        // 定位姓名徽标：紧贴照片上边沿中央，保留少量安全边距。
+        // 定位姓名徽标：紧贴照片顶边沿中央。
         if (NameBadge.Visibility == Visibility.Visible)
         {
             NameText.MaxWidth = Math.Max(220, photoWidth - 72);
             NameBadge.MaxWidth = NameText.MaxWidth + 56;
             NameBadge.Measure(new WpfSize(NameBadge.MaxWidth, double.PositiveInfinity));
             var badgeWidth = NameBadge.DesiredSize.Width;
+            var badgeHeight = NameBadge.DesiredSize.Height;
             var badgeLeft = Math.Max(16, photoLeft + (photoWidth - badgeWidth) / 2);
-            var badgeTop = Math.Max(12, photoTop + 10);
+            var badgeTop = Math.Max(12, Math.Min(windowHeight - badgeHeight - 16, photoTop + 16));
             Canvas.SetLeft(NameBadge, badgeLeft);
             Canvas.SetTop(NameBadge, badgeTop);
         }
@@ -397,7 +396,7 @@ public partial class PhotoOverlayWindow : Window
         PhotoImage.Visibility = Visibility.Collapsed;
         UpdateStudentName(null, visible: false);
         LoadingMask.Visibility = enterHideGuardState ? Visibility.Visible : Visibility.Collapsed;
-        LoadingMask.Background = _defaultLoadingMaskBrush;
+        LoadingMask.SetResourceReference(Border.BackgroundProperty, "Brush_OverlayMask");
         Opacity = enterHideGuardState ? 0.0 : 1.0;
         var studentId = _currentStudentId;
         _currentStudentId = null;
@@ -510,7 +509,7 @@ public partial class PhotoOverlayWindow : Window
         {
             _autoCloseTimer.Stop();
             LoadingMask.Visibility = Visibility.Collapsed;
-            LoadingMask.Background = _defaultLoadingMaskBrush;
+            LoadingMask.SetResourceReference(Border.BackgroundProperty, "Brush_OverlayMask");
             PhotoOverlayDiagnostics.Log(
                 "apply-null",
                 $"req={requestId} path={IOPath.GetFileName(_currentPhotoPath ?? string.Empty)} hideWhenFailed={hideWhenFailed}");
@@ -925,7 +924,7 @@ public partial class PhotoOverlayWindow : Window
                 return;
             }
 
-            LoadingMask.Background = _defaultLoadingMaskBrush;
+            LoadingMask.SetResourceReference(Border.BackgroundProperty, "Brush_OverlayMask");
             LoadingMask.Visibility = Visibility.Collapsed;
             PhotoOverlayDiagnostics.Log(
                 "mask-hide",

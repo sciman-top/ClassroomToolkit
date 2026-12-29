@@ -72,6 +72,31 @@ public partial class RegionSelectionOverlayWindow : Window
         Keyboard.Focus(this);
     }
 
+    private void OnCancelSelectionClick(object sender, RoutedEventArgs e)
+    {
+        CompleteSelection(accepted: false);
+    }
+
+    private void OnHintBarPointerDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject source && CancelSelectionButton.IsAncestorOf(source))
+        {
+            return;
+        }
+
+        e.Handled = true;
+    }
+
+    private void OnHintBarTouchDown(object sender, TouchEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject source && CancelSelectionButton.IsAncestorOf(source))
+        {
+            return;
+        }
+
+        e.Handled = true;
+    }
+
     private void OnPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
         if (e.Key == Key.Escape)

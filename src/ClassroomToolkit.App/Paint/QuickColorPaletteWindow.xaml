@@ -16,11 +16,11 @@
             <StaticResource ResourceKey="Shadow_Popup_Light"/>
         </Border.Effect>
         <StackPanel>
-            <TextBlock Text="颜色" FontSize="{StaticResource FontSize_Body_S}" FontWeight="SemiBold" Foreground="{DynamicResource Brush_Text_Tertiary}" Margin="4,0,0,4"/>
+            <TextBlock Text="颜色" FontSize="{StaticResource CTK.FontSize.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource CTK.Brush.Text.Secondary}" Margin="4,0,0,4"/>
             <Border Background="{DynamicResource Brush_Surface_Primary}" CornerRadius="{StaticResource CTK.Radius.Panel}" Padding="4" BorderBrush="{DynamicResource Brush_Border_Subtle}" BorderThickness="1">
                 <StackPanel x:Name="OptionsPanel" Orientation="Horizontal" />
             </Border>
-            <TextBlock Text="粗细" FontSize="{StaticResource FontSize_Body_S}" FontWeight="SemiBold" Foreground="{DynamicResource Brush_Text_Tertiary}" Margin="4,8,0,4"/>
+            <TextBlock Text="粗细" FontSize="{StaticResource CTK.FontSize.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource CTK.Brush.Text.Secondary}" Margin="4,8,0,4"/>
             <Border Background="{DynamicResource Brush_Surface_Primary}" CornerRadius="{StaticResource CTK.Radius.Panel}" Padding="4" BorderBrush="{DynamicResource Brush_Border_Subtle}" BorderThickness="1">
                 <StackPanel x:Name="BrushSizeOptionsPanel" Orientation="Horizontal" />
             </Border>

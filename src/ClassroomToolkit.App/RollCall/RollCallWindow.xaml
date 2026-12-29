@@ -16,27 +16,25 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <local:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVis" />
-        <local:PhotoPathToVisibilityConverter x:Key="PhotoPathToVis" />
-        <local:PhotoPathToImageSourceConverter x:Key="PhotoPathToImage" />
 
         <Style x:Key="Style_RollCallBottomBarTextButton" TargetType="Button" BasedOn="{StaticResource CTK.Button.Secondary}">
-            <Setter Property="Height" Value="32"/>
-            <Setter Property="MinWidth" Value="60"/>
+            <Setter Property="Height" Value="{StaticResource CTK.Size.Button.Default}"/>
+            <Setter Property="MinWidth" Value="64"/>
             <Setter Property="Margin" Value="3,0"/>
             <Setter Property="Padding" Value="10,5"/>
         </Style>
 
         <Style x:Key="Style_RollCallBottomBarAccentButton" TargetType="Button" BasedOn="{StaticResource CTK.Button.Warning}">
-            <Setter Property="Height" Value="32"/>
-            <Setter Property="MinWidth" Value="60"/>
+            <Setter Property="Height" Value="{StaticResource CTK.Size.Button.Default}"/>
+            <Setter Property="MinWidth" Value="64"/>
             <Setter Property="Margin" Value="3,0"/>
             <Setter Property="Padding" Value="10,5"/>
         </Style>
 
         <Style x:Key="Style_RollCallGroupButton" TargetType="Button" BasedOn="{StaticResource Style_RollCallBottomBarTextButton}">
-            <Setter Property="MinWidth" Value="48"/>
+            <Setter Property="MinWidth" Value="52"/>
             <Setter Property="Margin" Value="2,0"/>
-            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="Padding" Value="10,5"/>
         </Style>
     </Window.Resources>
 
@@ -69,8 +67,8 @@
                             Click="OnToggleModeClick"
                             Padding="12,5"
                             Margin="0,0,8,0"
-                            Height="{StaticResource Size_Button_Action_Height_Compact}"
-                            MinWidth="102"
+                            Height="{StaticResource CTK.Size.Button.Default}"
+                            MinWidth="106"
                             ToolTip="切换模式"
                             Background="{DynamicResource Brush_InputBackground}"
                             BorderThickness="1">
@@ -95,8 +93,8 @@
                     <Button Style="{StaticResource CTK.Button.Secondary}"
                             Click="OnClassSelectClick"
                             Padding="12,5"
-                            Height="{StaticResource Size_Button_Action_Height_Compact}"
-                            MinWidth="108"
+                            Height="{StaticResource CTK.Size.Button.Default}"
+                            MinWidth="112"
                             Background="{DynamicResource Brush_InputBackground}"
                             BorderThickness="1"
                             Visibility="{Binding IsRollCallMode, Converter={StaticResource BoolToVis}}">
@@ -132,22 +130,14 @@
             <Grid Grid.Row="1" Style="{StaticResource Style_WorkShellContentHost}">
                 <!-- A. 点名视图 -->
                 <Grid Visibility="{Binding IsRollCallMode, Converter={StaticResource BoolToVis}}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-
-                    <!-- 左侧：名字卡片 (重点展示) -->
-                    <Border x:Name="RollNameCard" Grid.Column="0" 
+                    <!-- 名字卡片 (重点展示) -->
+                    <Border x:Name="RollNameCard"
                             CornerRadius="{StaticResource Radius_Shell_Work}"
+                            Background="{DynamicResource Gradient_RollCall_Card}"
                             BorderBrush="{DynamicResource Brush_Border_Strong}"
                             BorderThickness="1"
                             MouseLeftButtonUp="OnRollClick"
-                            Cursor="Hand"
-                            Margin="0,0,8,0">
-                        <Border.Background>
-                           <StaticResource ResourceKey="Gradient_RollCall_Card"/>
-                        </Border.Background>
+                            Cursor="Hand">
                         <Border.Effect>
                             <StaticResource ResourceKey="Shadow_Card"/>
                         </Border.Effect>
@@ -183,36 +173,6 @@
                             </StackPanel>
                         </Viewbox>
                     </Border>
-
-                    <!-- 右侧：照片展示 -->
-                    <Grid Grid.Column="1" Width="176" Height="228"
-                          VerticalAlignment="Center"
-                          Visibility="{Binding CurrentStudentPhotoPath, Converter={StaticResource PhotoPathToVis}, FallbackValue=Collapsed}">
-                        <!-- 照片容器 -->
-                        <Border CornerRadius="{StaticResource Radius_Shell_WorkBottomBar}" ClipToBounds="True" Background="{DynamicResource Brush_Surface_Primary}" BorderBrush="{DynamicResource Brush_Border_Subtle}" BorderThickness="1">
-                            <Border.Effect>
-                                <StaticResource ResourceKey="Shadow_Card"/>
-                            </Border.Effect>
-                            <Image Source="{Binding CurrentStudentPhotoPath, Converter={StaticResource PhotoPathToImage}, FallbackValue={x:Null}}" Stretch="UniformToFill"/>
-                        </Border>
-                        
-                        <!-- 姓名覆盖 (底部渐变遮罩) -->
-                        <Border VerticalAlignment="Bottom" Height="54" CornerRadius="{StaticResource CTK.Radius.Footer}">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                    <GradientStop Color="Transparent" Offset="0"/>
-                                    <GradientStop Color="{DynamicResource CTK.Color.Overlay}" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
-                            <TextBlock Text="{Binding CurrentStudentName}"
-                                       FontSize="{StaticResource FontSize_Title_Management}"
-                                       FontWeight="Bold"
-                                       Foreground="{DynamicResource Brush_Text_Primary}"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center"
-                                       Margin="0,8,0,0"/>
-                        </Border>
-                    </Grid>
                 </Grid>
 
                 <!-- B. 计时视图 -->
@@ -286,7 +246,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <Rectangle Width="1" Height="16" Fill="{DynamicResource Brush_Border_Strong}" Margin="10,0" Opacity="1"/>
+                        <Rectangle Width="1" Height="18" Fill="{DynamicResource Brush_Border_Strong}" Margin="12,0" Opacity="0.75"/>
 
                         <Button Style="{StaticResource Style_RollCallBottomBarAccentButton}" Click="OnResetClick">
                             <StackPanel Orientation="Horizontal">
@@ -312,7 +272,7 @@
                         </Button>
 
                         <!-- 播放/暂停按钮 -->
-                        <Button Style="{StaticResource CTK.Button.Primary}" Margin="10,0" MinWidth="54" Height="{StaticResource Size_Button_Icon_Regular}" Click="OnTimerStartPauseClick" ToolTip="开始/暂停">
+                        <Button Style="{StaticResource CTK.Button.Primary}" Margin="10,0" MinWidth="64" Height="{StaticResource CTK.Size.Button.Primary}" Click="OnTimerStartPauseClick" ToolTip="开始/暂停">
                             <Path Fill="{DynamicResource CTK.Brush.Text.OnPrimary}" Width="{StaticResource Size_Icon_Glyph_LG}" Height="{StaticResource Size_Icon_Glyph_LG}" Stretch="Uniform">
                                 <Path.Style>
                                     <Style TargetType="Path">
@@ -355,17 +315,31 @@
                   Visibility="{Binding IsDataLoaded, ElementName=NameWindow, Converter={StaticResource InverseBoolToVis}}">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                     <!-- 旋转圆弧 -->
-                    <Border Width="48" Height="48" HorizontalAlignment="Center">
+                    <Border Width="48" Height="48" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                        <Border.RenderTransform>
+                            <RotateTransform x:Name="LoadingSpinnerRotate" Angle="0"/>
+                        </Border.RenderTransform>
+                        <Border.Triggers>
+                            <EventTrigger RoutedEvent="Loaded">
+                                <BeginStoryboard>
+                                    <Storyboard RepeatBehavior="Forever">
+                                        <DoubleAnimation Storyboard.TargetName="LoadingSpinnerRotate"
+                                                         Storyboard.TargetProperty="Angle"
+                                                         From="0" To="360" Duration="0:0:1.2"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </EventTrigger>
+                        </Border.Triggers>
                         <Ellipse Width="48" Height="48"
                                  Stroke="{DynamicResource Brush_Primary}"
                                  StrokeThickness="3"
                                  StrokeDashArray="20 10"
-                                 Opacity="0.85"/>
+                                 Opacity="0.9"/>
                     </Border>
                     <TextBlock Text="加载名单..."
                                FontSize="{StaticResource FontSize_Body_M}"
                                FontWeight="SemiBold"
-                               Foreground="{DynamicResource Brush_Text_Secondary}"
+                               Foreground="{DynamicResource CTK.Brush.Text.OnOverlay}"
                                HorizontalAlignment="Center"
                                Margin="0,10,0,0"/>
                 </StackPanel>

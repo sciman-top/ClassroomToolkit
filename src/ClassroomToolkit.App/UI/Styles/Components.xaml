@@ -67,6 +67,7 @@
     <Style x:Key="CTK.Button.Primary" TargetType="Button" BasedOn="{StaticResource CTK.Button.Base}">
         <Setter Property="MinHeight" Value="{StaticResource CTK.Size.Button.Primary}"/>
         <Setter Property="Padding" Value="20,10"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Background" Value="{DynamicResource CTK.Brush.Primary}"/>
         <Setter Property="Foreground" Value="{DynamicResource CTK.Brush.Text.OnPrimary}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource CTK.Brush.Primary}"/>
@@ -108,6 +109,7 @@
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
                 <Setter Property="Background" Value="{DynamicResource CTK.Brush.Warning}"/>
+                <Setter Property="Foreground" Value="{DynamicResource CTK.Brush.Text.OnPrimary}"/>
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -122,6 +124,7 @@
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
                 <Setter Property="Background" Value="{DynamicResource CTK.Brush.Danger.Pressed}"/>
+                <Setter Property="Foreground" Value="{DynamicResource CTK.Brush.Text.OnPrimary}"/>
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -165,10 +168,8 @@
     </Style>
 
     <Style x:Key="CTK.ToggleButton" TargetType="ToggleButton">
-        <Setter Property="Width" Value="{StaticResource CTK.Size.Control.Default}"/>
-        <Setter Property="Height" Value="{StaticResource CTK.Size.Control.Default}"/>
         <Setter Property="MinWidth" Value="{StaticResource CTK.Size.Control.Default}"/>
-        <Setter Property="MinHeight" Value="{StaticResource CTK.Size.Control.Default}"/>
+        <Setter Property="MinHeight" Value="{StaticResource CTK.Size.Button.Default}"/>
         <Setter Property="Padding" Value="{StaticResource CTK.Padding.Control}"/>
         <Setter Property="Background" Value="{DynamicResource CTK.Brush.SurfaceAlt}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource CTK.Brush.Border.Default}"/>
@@ -243,6 +244,7 @@
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource CTK.Brush.ToolActiveSoft}"/>
                             <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource CTK.Brush.Primary}"/>
+                            <Setter TargetName="Chrome" Property="BorderThickness" Value="1.5"/>
                             <Setter Property="Foreground" Value="{DynamicResource CTK.Brush.ToolActive}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">

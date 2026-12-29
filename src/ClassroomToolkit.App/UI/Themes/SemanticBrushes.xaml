@@ -16,12 +16,16 @@
     <SolidColorBrush x:Key="CTK.Brush.Text.Tertiary" Color="{DynamicResource CTK.Color.TextTertiary}"/>
     <SolidColorBrush x:Key="CTK.Brush.Text.Disabled" Color="{DynamicResource CTK.Color.TextDisabled}"/>
     <SolidColorBrush x:Key="CTK.Brush.Text.OnPrimary" Color="{DynamicResource CTK.Color.TextOnPrimary}"/>
+    <SolidColorBrush x:Key="CTK.Brush.Text.OnOverlay" Color="{DynamicResource CTK.Color.TextOnOverlay}"/>
+    <SolidColorBrush x:Key="CTK.Brush.Text.OnOverlaySecondary" Color="{DynamicResource CTK.Color.TextOnOverlaySecondary}"/>
     <SolidColorBrush x:Key="CTK.Brush.Primary" Color="{DynamicResource CTK.Color.Primary}"/>
     <SolidColorBrush x:Key="CTK.Brush.Primary.Hover" Color="{DynamicResource CTK.Color.PrimaryHover}"/>
     <SolidColorBrush x:Key="CTK.Brush.Primary.Pressed" Color="{DynamicResource CTK.Color.PrimaryPressed}"/>
     <SolidColorBrush x:Key="CTK.Brush.Primary.Soft" Color="{DynamicResource CTK.Color.PrimarySoft}"/>
     <SolidColorBrush x:Key="CTK.Brush.Info" Color="{DynamicResource CTK.Color.Info}"/>
+    <SolidColorBrush x:Key="CTK.Brush.Info.Soft" Color="{DynamicResource CTK.Color.InfoSoft}"/>
     <SolidColorBrush x:Key="CTK.Brush.Success" Color="{DynamicResource CTK.Color.Success}"/>
+    <SolidColorBrush x:Key="CTK.Brush.Success.Soft" Color="{DynamicResource CTK.Color.SuccessSoft}"/>
     <SolidColorBrush x:Key="CTK.Brush.Warning" Color="{DynamicResource CTK.Color.Warning}"/>
     <SolidColorBrush x:Key="CTK.Brush.Warning.Soft" Color="{DynamicResource CTK.Color.WarningSoft}"/>
     <SolidColorBrush x:Key="CTK.Brush.Danger" Color="{DynamicResource CTK.Color.Danger}"/>

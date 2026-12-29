@@ -5,14 +5,14 @@
         Height="Auto" Width="520"
         SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
-        ResizeMode="CanResizeWithGrip"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="{x:Null}"
         Topmost="True">
 
-    <Border Style="{StaticResource Style_DialogShellWindowBorder}"
-            Background="{DynamicResource Brush_Window_Atmosphere}">
+    <Border Style="{StaticResource Style_DialogShellWindowBorder}">
 
         <Grid>
             <Grid.RowDefinitions>
@@ -25,7 +25,7 @@
             <Grid Grid.Row="0" Style="{StaticResource Style_DialogShellTitleBar}" MouseLeftButtonDown="OnTitleBarDrag">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0">
                     <Border Style="{StaticResource Style_TitleIconBadge}" Margin="0,0,8,0">
-                        <Path Data="{StaticResource Icon_Settings}" Fill="{DynamicResource CTK.Brush.Warning}" Stretch="Uniform"/>
+                        <Path Data="{StaticResource Icon_Settings}" Fill="{DynamicResource Brush_Primary}" Stretch="Uniform"/>
                     </Border>
                     <TextBlock Text="点名设置" Style="{StaticResource Style_DialogShellTitleText}" Margin="0"/>
                 </StackPanel>
@@ -126,11 +126,11 @@
                             <ComboBox x:Name="SpeechEngineCombo" Style="{StaticResource CTK.ComboBox}" Grid.Row="1" Grid.Column="1" Margin="0,0,0,16" Height="{StaticResource Size_Button_Icon_Regular}"
                                       SelectionChanged="OnSpeechEngineChanged" />
 
-                            <TextBlock Grid.Row="2" Grid.Column="0" Text="发音人" Margin="0,0,16,16" VerticalAlignment="Center" Foreground="{DynamicResource Brush_Text_Secondary}"/>
-                            <ComboBox x:Name="SpeechVoiceCombo" Style="{StaticResource CTK.ComboBox}" Grid.Row="2" Grid.Column="1" Margin="0,0,0,16" Height="{StaticResource Size_Button_Icon_Regular}"/>
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="发音人" Margin="0,0,16,0" VerticalAlignment="Center" Foreground="{DynamicResource Brush_Text_Secondary}"/>
+                            <ComboBox x:Name="SpeechVoiceCombo" Style="{StaticResource CTK.ComboBox}" Grid.Row="2" Grid.Column="1" Height="{StaticResource Size_Button_Icon_Regular}"/>
 
-                            <TextBlock Grid.Row="3" Grid.Column="0" Text="播报设备" Margin="0,0,16,0" VerticalAlignment="Center" Foreground="{DynamicResource Brush_Text_Secondary}"/>
-                            <ComboBox x:Name="SpeechOutputCombo" Style="{StaticResource CTK.ComboBox}" Grid.Row="3" Grid.Column="1" Height="{StaticResource Size_Button_Icon_Regular}"/>
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="播报设备" Visibility="Collapsed" Margin="0,0,16,0" VerticalAlignment="Center" Foreground="{DynamicResource Brush_Text_Secondary}"/>
+                            <ComboBox x:Name="SpeechOutputCombo" Visibility="Collapsed" Style="{StaticResource CTK.ComboBox}" Grid.Row="3" Grid.Column="1" Height="{StaticResource Size_Button_Icon_Regular}"/>
                         </Grid>
                         </Border>
                         <TextBlock Text="默认关闭；播报设备仍跟随系统。"

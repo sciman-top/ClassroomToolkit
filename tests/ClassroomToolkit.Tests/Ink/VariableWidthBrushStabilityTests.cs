@@ -759,4 +759,27 @@ public sealed class VariableWidthBrushStabilityTests
         now += step;
         renderer.OnUp(BrushInputSample.CreateStylus(new Point(760, 84), now, 0.5));
     }
+
+    [Fact]
+    public void OnUp_ShouldNotThrow_WhenLargeBaseSizeHasNarrowShoulderAndExposedTaper()
+    {
+        var config = BrushPhysicsConfig.CreateCalligraphyBalanced();
+        config.StartTaperStyle = TaperCapStyle.Exposed;
+        config.EndTaperStyle = TaperCapStyle.Exposed;
+
+        var renderer = new VariableWidthBrushRenderer(config);
+        renderer.Initialize(Colors.Red, baseSize: 25.38, opacity: 255);
+
+        long now = Stopwatch.GetTimestamp();
+        long step = Math.Max(1, Stopwatch.Frequency / 120);
+
+        renderer.OnDown(BrushInputSample.CreateStylus(new Point(100, 100), now, 0.01));
+        now += step;
+        renderer.OnMove(BrushInputSample.CreateStylus(new Point(104, 102), now, 0.01));
+        now += step;
+        renderer.OnUp(BrushInputSample.CreateStylus(new Point(108, 104), now, 0.01));
+
+        renderer.GetLastStrokePoints().Should().NotBeNull();
+        renderer.GetLastStrokeGeometry().Should().NotBeNull();
+    }
 }

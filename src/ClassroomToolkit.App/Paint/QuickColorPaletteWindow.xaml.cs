@@ -2,9 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
+using ClassroomToolkit.App.Windowing;
 using MediaColor = System.Windows.Media.Color;
-using MediaBrushes = System.Windows.Media.Brushes;
 using WpfHorizontalAlignment = System.Windows.HorizontalAlignment;
 using WpfOrientation = System.Windows.Controls.Orientation;
 
@@ -31,35 +32,69 @@ public partial class QuickColorPaletteWindow : Window
     public int? SelectedBrushSizeIndex { get; private set; }
 
     public QuickColorPaletteWindow()
-        : this(Array.Empty<double>(), selectedBrushSizeIndex: -1)
+        : this(Array.Empty<double>(), selectedBrushSizeIndex: -1, currentColor: null)
     {
     }
 
-    public QuickColorPaletteWindow(IReadOnlyList<double>? brushSizes, int selectedBrushSizeIndex)
+    public QuickColorPaletteWindow(IReadOnlyList<double>? brushSizes, int selectedBrushSizeIndex, MediaColor? currentColor = null)
     {
         InitializeComponent();
-        BuildButtons();
+        BuildButtons(currentColor);
         BuildBrushSizeButtons(brushSizes, selectedBrushSizeIndex);
+        Loaded += OnWindowLoaded;
+        PreviewKeyDown += OnPreviewKeyDown;
         Deactivated += OnWindowDeactivated;
         Closed += OnWindowClosed;
     }
 
-    private void BuildButtons()
+    private void OnWindowLoaded(object sender, RoutedEventArgs e)
+    {
+        WindowPlacementHelper.EnsureVisible(this);
+    }
+
+    private void OnPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            Close();
+        }
+    }
+
+    private void BuildButtons(MediaColor? currentColor)
     {
         foreach (var option in Options)
         {
+            var isCurrent = currentColor.HasValue
+                && currentColor.Value.R == option.Color.R
+                && currentColor.Value.G == option.Color.G
+                && currentColor.Value.B == option.Color.B;
             var button = new System.Windows.Controls.Button
             {
-                Width = 36,
-                Height = 36,
-                Margin = new Thickness(4, 0, 4, 0),
+                Width = 38,
+                Height = 38,
+                Margin = new Thickness(3, 0, 3, 0),
                 Background = new SolidColorBrush(option.Color),
-                BorderBrush = new SolidColorBrush(GetContrastBorderColor(option.Color)),
-                BorderThickness = new Thickness(IsDarkColor(option.Color) ? 2 : 1),
+                BorderBrush = isCurrent
+                    ? (System.Windows.Media.Brush)FindResource("CTK.Brush.Border.Focus")
+                    : new SolidColorBrush(GetContrastBorderColor(option.Color)),
+                BorderThickness = new Thickness(isCurrent ? 2.5 : (IsDarkColor(option.Color) ? 2 : 1)),
                 ToolTip = $"选择{option.Name}",
                 Tag = option.Color,
                 Style = (Style)FindResource("Style_ColorPaletteButton")
             };
+            if (isCurrent)
+            {
+                button.Content = new TextBlock
+                {
+                    Text = "✓",
+                    FontSize = 16,
+                    FontWeight = FontWeights.Bold,
+                    Foreground = new SolidColorBrush(IsDarkColor(option.Color) ? Colors.White : Colors.Black),
+                    HorizontalAlignment = WpfHorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+            }
             button.Click += OnColorButtonClick;
             OptionsPanel.Children.Add(button);
         }
@@ -68,28 +103,29 @@ public partial class QuickColorPaletteWindow : Window
     private void BuildBrushSizeButtons(IReadOnlyList<double>? brushSizes, int selectedBrushSizeIndex)
     {
         var options = NormalizeBrushSizeOptions(brushSizes);
+        var buttonStyle = (Style)FindResource("CTK.Button.Secondary");
         foreach (var option in options)
         {
             var isSelected = option.Index == selectedBrushSizeIndex;
             var button = new System.Windows.Controls.Button
             {
-                MinWidth = 66,
-                Height = 48,
+                Style = buttonStyle,
+                MinWidth = 72,
+                Height = 46,
                 Margin = new Thickness(4, 0, 4, 0),
-                Padding = new Thickness(10, 5, 10, 5),
-                Background = isSelected
-                    ? new SolidColorBrush(MediaColor.FromRgb(0xE6, 0xF6, 0xFF))
-                    : MediaBrushes.White,
-                BorderBrush = isSelected
-                    ? new SolidColorBrush(MediaColor.FromRgb(0x0E, 0x74, 0xB8))
-                    : MediaBrushes.Gray,
-                BorderThickness = new Thickness(isSelected ? 3 : 1),
-                Foreground = MediaBrushes.Black,
+                Padding = new Thickness(10, 4, 10, 4),
+                BorderThickness = new Thickness(isSelected ? 2 : 1),
                 FontWeight = isSelected ? FontWeights.SemiBold : FontWeights.Normal,
                 ToolTip = $"选择{Math.Round(option.Size)}px笔画",
                 Tag = option.Index,
                 Content = BuildBrushSizePreview(option.Size, isSelected)
             };
+            if (isSelected)
+            {
+                button.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "CTK.Brush.Primary.Soft");
+                button.SetResourceReference(System.Windows.Controls.Control.BorderBrushProperty, "CTK.Brush.Primary");
+                button.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "CTK.Brush.Primary");
+            }
             button.Click += OnBrushSizeButtonClick;
             BrushSizeOptionsPanel.Children.Add(button);
         }
@@ -128,32 +164,34 @@ public partial class QuickColorPaletteWindow : Window
 
     private static StackPanel BuildBrushSizePreview(double size, bool isSelected)
     {
-        var diameter = Math.Clamp(size, 5.0, 28.0);
+        var diameter = Math.Clamp(size, 5.0, 26.0);
+        var dot = new System.Windows.Shapes.Ellipse
+        {
+            Width = diameter,
+            Height = diameter,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 6, 0)
+        };
+        dot.SetResourceReference(
+            System.Windows.Shapes.Shape.FillProperty,
+            isSelected ? "CTK.Brush.Primary" : "CTK.Brush.Text.Primary");
+
+        var label = new TextBlock
+        {
+            Text = $"{Math.Round(size)}",
+            VerticalAlignment = VerticalAlignment.Center,
+            FontWeight = isSelected ? FontWeights.SemiBold : FontWeights.Normal
+        };
+        label.SetResourceReference(
+            TextBlock.ForegroundProperty,
+            isSelected ? "CTK.Brush.Primary" : "CTK.Brush.Text.Primary");
+
         return new StackPanel
         {
             Orientation = WpfOrientation.Horizontal,
             HorizontalAlignment = WpfHorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            Children =
-            {
-                new System.Windows.Shapes.Ellipse
-                {
-                    Width = diameter,
-                    Height = diameter,
-                    Fill = MediaBrushes.Black,
-                    Stroke = isSelected ? MediaBrushes.DodgerBlue : MediaBrushes.Transparent,
-                    StrokeThickness = isSelected ? 3 : 0,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(0, 0, 5, 0)
-                },
-                new TextBlock
-                {
-                    Text = $"{Math.Round(size)}",
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Foreground = MediaBrushes.Black,
-                    FontWeight = isSelected ? FontWeights.SemiBold : FontWeights.Normal
-                }
-            }
+            Children = { dot, label }
         };
     }
 
@@ -187,6 +225,8 @@ public partial class QuickColorPaletteWindow : Window
 
     private void OnWindowClosed(object? sender, EventArgs e)
     {
+        Loaded -= OnWindowLoaded;
+        PreviewKeyDown -= OnPreviewKeyDown;
         Deactivated -= OnWindowDeactivated;
         Closed -= OnWindowClosed;
 

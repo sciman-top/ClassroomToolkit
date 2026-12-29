@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <FontFamily x:Key="CTK.Font.UI">Microsoft YaHei UI</FontFamily>
-    <FontFamily x:Key="CTK.Font.Numeric">Segoe UI Variable Display</FontFamily>
+    <FontFamily x:Key="CTK.Font.Numeric">Segoe UI Variable Display, Segoe UI, Microsoft YaHei UI</FontFamily>
     <sys:Double x:Key="CTK.FontSize.Caption">12</sys:Double>
     <sys:Double x:Key="CTK.FontSize.Body">14</sys:Double>
     <sys:Double x:Key="CTK.FontSize.Button">14</sys:Double>

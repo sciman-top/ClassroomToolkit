@@ -142,4 +142,15 @@ public sealed class PointerUpToolExecutionPolicyTests
         ((int)plan.Action).Should().Be(expectedAction);
         plan.ShouldRefreshAdaptiveRenderer.Should().Be(expectedRefresh);
     }
+
+    [Fact]
+    public void ReleasePointerInput_ShouldGuardAgainstSynchronousCaptureLossDuringIntentionalRelease()
+    {
+        var sourcePath = TestPathHelper.ResolveAppPath("Paint", "Input", "PaintOverlayWindow.Input.cs");
+        var source = System.IO.File.ReadAllText(sourcePath);
+
+        source.Should().Contain("var previousCleanupInProgress = _pointerCleanupInProgress;");
+        source.Should().Contain("_pointerCleanupInProgress = true;");
+        source.Should().Contain("_pointerCleanupInProgress = previousCleanupInProgress;");
+    }
 }

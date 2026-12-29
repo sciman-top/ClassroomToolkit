@@ -44,13 +44,18 @@ public partial class RollCallGroupOverlayWindow : Window
         _isPersistent = persistent;
         GroupNameText.Text = groupName ?? "全部";
 
-        Left = 0;
-        Top = 0;
+        Left = SystemParameters.WorkArea.Left + 16;
+        Top = SystemParameters.WorkArea.Top + 16;
 
         if (persistent)
         {
-            // 持久显示模式：不透明，不自动关闭，不播放动画
+            // 持久显示模式：先停止可能仍在运行的淡出动画，再设为完全不透明
             _autoCloseTimer.Stop();
+            if (Resources["FadeStoryboard"] is System.Windows.Media.Animation.Storyboard activeStoryboard)
+            {
+                activeStoryboard.Stop(this);
+            }
+            OverlayBorder.BeginAnimation(OpacityProperty, null);
             OverlayBorder.Opacity = 1;
             Show();
             WindowTopmostExecutor.ApplyNoActivate(this, enabled: true, enforceZOrder: true);
@@ -63,7 +68,8 @@ public partial class RollCallGroupOverlayWindow : Window
 
             if (Resources["FadeStoryboard"] is System.Windows.Media.Animation.Storyboard storyboard)
             {
-                storyboard.Begin();
+                storyboard.Stop(this);
+                storyboard.Begin(this, isControllable: true);
             }
 
             Show();

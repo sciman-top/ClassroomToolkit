@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
@@ -18,6 +19,7 @@ internal sealed class PdfDocumentSession : IDisposable
     private readonly object _renderGate = new();
     private readonly Dictionary<int, BitmapSource> _pageCache = new();
     private readonly LinkedList<int> _pageOrder = new();
+    private readonly ConcurrentDictionary<int, WpfSize> _pageSizeCache = new();
     private volatile HashSet<int> _pinnedPages = [];
     private IPdfDocumentHost? _document;
     private int _pageCount;
@@ -94,6 +96,18 @@ internal sealed class PdfDocumentSession : IDisposable
     public bool TryGetPageSize(int pageIndex, out WpfSize size)
     {
         size = default;
+        var pageCount = Volatile.Read(ref _pageCount);
+        if (pageCount <= 0)
+        {
+            return false;
+        }
+
+        var safeIndex = Math.Clamp(pageIndex, 1, pageCount);
+        if (_pageSizeCache.TryGetValue(safeIndex, out size))
+        {
+            return size.Width > 0 && size.Height > 0;
+        }
+
         if (!Monitor.TryEnter(_renderGate, millisecondsTimeout: 0))
         {
             return false;
@@ -101,13 +115,30 @@ internal sealed class PdfDocumentSession : IDisposable
 
         try
         {
-            if (_document == null || !_document.TryGetPageSize(pageIndex, out var sizeInPoints))
+            if (_document == null || _pageCount <= 0)
+            {
+                return false;
+            }
+
+            safeIndex = Math.Clamp(pageIndex, 1, _pageCount);
+            if (_pageSizeCache.TryGetValue(safeIndex, out size))
+            {
+                return size.Width > 0 && size.Height > 0;
+            }
+
+            if (!_document.TryGetPageSize(safeIndex, out var sizeInPoints))
             {
                 return false;
             }
 
             size = new WpfSize(sizeInPoints.Width * 96.0 / 72.0, sizeInPoints.Height * 96.0 / 72.0);
-            return size.Width > 0 && size.Height > 0;
+            if (size.Width > 0 && size.Height > 0)
+            {
+                _pageSizeCache[safeIndex] = size;
+                return true;
+            }
+
+            return false;
         }
         finally
         {
@@ -268,6 +299,7 @@ internal sealed class PdfDocumentSession : IDisposable
     {
         _pageCache.Clear();
         _pageOrder.Clear();
+        _pageSizeCache.Clear();
         _pinnedPages = [];
         _cacheCurrentBytes = 0;
     }

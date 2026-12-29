@@ -23,34 +23,78 @@ public partial class BoardColorDialog : Window
     public MediaColor? SelectedColor { get; private set; }
 
     public BoardColorDialog()
+        : this(null)
     {
-        InitializeComponent();
-        BuildButtons();
     }
 
-    private void BuildButtons()
+    public BoardColorDialog(MediaColor? currentColor)
+    {
+        InitializeComponent();
+        BuildButtons(currentColor);
+        Loaded += OnDialogLoaded;
+        PreviewKeyDown += OnPreviewKeyDown;
+        Closed += OnDialogClosed;
+    }
+
+    private void OnDialogLoaded(object sender, RoutedEventArgs e)
+    {
+        WindowPlacementHelper.EnsureVisible(this);
+    }
+
+    private void OnPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Escape)
+        {
+            e.Handled = true;
+            DialogResult = false;
+        }
+    }
+
+    private void OnDialogClosed(object? sender, EventArgs e)
+    {
+        Loaded -= OnDialogLoaded;
+        PreviewKeyDown -= OnPreviewKeyDown;
+        Closed -= OnDialogClosed;
+        foreach (var child in OptionsPanel.Children)
+        {
+            if (child is WpfButton button)
+            {
+                button.Click -= OnColorOptionClick;
+            }
+        }
+    }
+
+    private void BuildButtons(MediaColor? currentColor)
     {
         foreach (var option in Options)
         {
+            var isCurrent = currentColor.HasValue
+                && currentColor.Value.R == option.Color.R
+                && currentColor.Value.G == option.Color.G
+                && currentColor.Value.B == option.Color.B;
+            var textBrush = new SolidColorBrush(GetContrastingColor(option.Color));
             var button = new WpfButton
             {
                 Content = new TextBlock
                 {
-                    Text = option.Name,
-                    Foreground = new SolidColorBrush(GetContrastingColor(option.Color))
+                    Text = isCurrent ? $"✓ {option.Name}" : option.Name,
+                    FontSize = 15,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = textBrush
                 },
-                Width = 80,
-                Height = 40,
+                Width = 92,
+                Height = 48,
                 Margin = new Thickness(0, 0, 8, 0),
                 Background = new SolidColorBrush(option.Color),
-                Foreground = new SolidColorBrush(GetContrastingColor(option.Color)),
-                BorderBrush = new SolidColorBrush(GetContrastBorderColor(option.Color)),
-                BorderThickness = new Thickness(IsDarkColor(option.Color) ? 2 : 1),
+                Foreground = textBrush,
+                BorderBrush = isCurrent
+                    ? (System.Windows.Media.Brush)FindResource("CTK.Brush.Border.Focus")
+                    : new SolidColorBrush(GetContrastBorderColor(option.Color)),
+                BorderThickness = new Thickness(isCurrent ? 2.5 : (IsDarkColor(option.Color) ? 2 : 1)),
                 FontWeight = FontWeights.SemiBold,
                 Cursor = System.Windows.Input.Cursors.Hand,
                 Tag = option.Color,
-                // 为了简单，我们直接设置圆角
-                Template = CreateButtonTemplate(option.Color)
+                Template = CreateButtonTemplate()
             };
             button.Click += OnColorOptionClick;
             OptionsPanel.Children.Add(button);
@@ -62,10 +106,10 @@ public partial class BoardColorDialog : Window
         }
     }
 
-    private static ControlTemplate CreateButtonTemplate(MediaColor color)
+    private static ControlTemplate CreateButtonTemplate()
     {
         var template = new ControlTemplate(typeof(WpfButton));
-        var border = new FrameworkElementFactory(typeof(Border));
+        var border = new FrameworkElementFactory(typeof(Border), "Chrome");
         border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(WpfButton.BackgroundProperty));
         border.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(WpfButton.BorderBrushProperty));
         border.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(WpfButton.BorderThicknessProperty));
@@ -76,8 +120,16 @@ public partial class BoardColorDialog : Window
         presenter.SetValue(ContentPresenter.VerticalAlignmentProperty, System.Windows.VerticalAlignment.Center);
 
         border.AppendChild(presenter);
-
         template.VisualTree = border;
+
+        var hoverTrigger = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
+        hoverTrigger.Setters.Add(new Setter(UIElement.OpacityProperty, 0.9, "Chrome"));
+        template.Triggers.Add(hoverTrigger);
+
+        var pressTrigger = new Trigger { Property = System.Windows.Controls.Primitives.ButtonBase.IsPressedProperty, Value = true };
+        pressTrigger.Setters.Add(new Setter(UIElement.OpacityProperty, 0.78, "Chrome"));
+        template.Triggers.Add(pressTrigger);
+
         return template;
     }
 

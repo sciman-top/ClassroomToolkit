@@ -29,6 +29,8 @@ public sealed class ThemeContractTests
         "CTK.Color.TextTertiary",
         "CTK.Color.TextDisabled",
         "CTK.Color.TextOnPrimary",
+        "CTK.Color.TextOnOverlay",
+        "CTK.Color.TextOnOverlaySecondary",
         "CTK.Color.Primary",
         "CTK.Color.PrimaryHover",
         "CTK.Color.PrimaryPressed",

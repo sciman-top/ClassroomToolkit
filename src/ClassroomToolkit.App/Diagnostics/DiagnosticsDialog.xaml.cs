@@ -62,6 +62,7 @@ public partial class DiagnosticsDialog : Window
         try
         {
             System.Windows.Clipboard.SetText(text);
+            ShowCopySuccessFeedback();
         }
         catch (Exception ex) when (AppGlobalExceptionHandling.IsNonFatal(ex))
         {
@@ -73,6 +74,21 @@ public partial class DiagnosticsDialog : Window
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
         }
+    }
+
+    private void ShowCopySuccessFeedback()
+    {
+        CopyResultButton.Content = "已复制";
+        var timer = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(1.5)
+        };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            CopyResultButton.Content = "复制结果";
+        };
+        timer.Start();
     }
 
     private void OnExportBundleClick(object sender, RoutedEventArgs e)

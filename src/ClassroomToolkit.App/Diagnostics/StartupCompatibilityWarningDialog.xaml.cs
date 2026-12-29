@@ -84,6 +84,7 @@ public partial class StartupCompatibilityWarningDialog : Window
         try
         {
             System.Windows.Clipboard.SetText(_diagnosticsPayload);
+            ShowCopySuccessFeedback();
         }
         catch (Exception ex) when (AppGlobalExceptionHandling.IsNonFatal(ex))
         {
@@ -94,6 +95,21 @@ public partial class StartupCompatibilityWarningDialog : Window
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
         }
+    }
+
+    private void ShowCopySuccessFeedback()
+    {
+        CopyDiagnosticsButton.Content = "已复制";
+        var timer = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(1.5)
+        };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            CopyDiagnosticsButton.Content = "复制诊断";
+        };
+        timer.Start();
     }
 
     private void OnTitleBarDrag(object sender, System.Windows.Input.MouseButtonEventArgs e)

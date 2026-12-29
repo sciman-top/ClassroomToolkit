@@ -66,4 +66,27 @@ public sealed class RelocatedDialogsConstructionTests
             launcherBubble.Close();
         });
     }
+
+    [Fact]
+    public void LauncherBubbleWindow_OnMouseUpAndTouchUp_ShouldEndDragBeforeReleasingCapture()
+    {
+        var sourcePath = TestPathHelper.ResolveAppPath("Launcher", "LauncherBubbleWindow.xaml.cs");
+        var source = System.IO.File.ReadAllText(sourcePath);
+
+        var mouseUpStart = source.IndexOf("private void OnMouseUp(", StringComparison.Ordinal);
+        var mouseUpEnd = source.IndexOf("private void OnLostMouseCapture(", StringComparison.Ordinal);
+        mouseUpStart.Should().BeGreaterThanOrEqualTo(0);
+        mouseUpEnd.Should().BeGreaterThan(mouseUpStart);
+        var mouseUpBody = source[mouseUpStart..mouseUpEnd];
+        mouseUpBody.IndexOf("EndDrag(shouldRestoreWhenTap: true);", StringComparison.Ordinal)
+            .Should().BeLessThan(mouseUpBody.LastIndexOf("ReleaseMouseCapture();", StringComparison.Ordinal));
+
+        var touchUpStart = source.IndexOf("private void OnTouchUp(", StringComparison.Ordinal);
+        var touchUpEnd = source.IndexOf("private void OnLostTouchCapture(", StringComparison.Ordinal);
+        touchUpStart.Should().BeGreaterThanOrEqualTo(0);
+        touchUpEnd.Should().BeGreaterThan(touchUpStart);
+        var touchUpBody = source[touchUpStart..touchUpEnd];
+        touchUpBody.IndexOf("EndDrag(shouldRestoreWhenTap: true);", StringComparison.Ordinal)
+            .Should().BeLessThan(touchUpBody.IndexOf("ReleaseTouchCapture(e.TouchDevice);", StringComparison.Ordinal));
+    }
 }

@@ -87,21 +87,27 @@ public partial class PaintSettingsDialog
     private void UpdateManagedControlVisualState(string preset)
     {
         var isCustom = IsCustomScheme(preset);
-        var tip = isCustom
-            ? "WPS 策略（仅影响 WPS）：自定义模式下可独立调整。"
-            : "WPS 策略（仅影响 WPS）：当前为预设模式，切换到“自定义”后可独立调整。";
+        var wpsTip = isCustom
+            ? "WPS 翻页控制策略（仅影响 WPS）：自定义模式下可独立调整。"
+            : "WPS 翻页控制策略（仅影响 WPS）：当前由整套预设托管，切换到“自定义”后可独立调整。";
+        var photoTip = isCustom
+            ? "PDF/图片浏览手感参数：自定义模式下可独立调整。"
+            : "PDF/图片浏览手感参数：当前由整套预设托管，切换到“自定义”后可独立调整。";
+        var writingTip = isCustom
+            ? "课堂书写模式：自定义模式下可独立调整。"
+            : "课堂书写模式：当前由整套预设托管，切换到“自定义”后可独立调整。";
 
-        WpsModeCombo.ToolTip = tip;
-        WpsDebounceCombo.ToolTip = tip;
-        WpsWheelCheck.ToolTip = tip;
-        LockStrategyOnDegradeCheck.ToolTip = tip;
-        FallbackFailureThresholdCombo.ToolTip = tip;
-        FallbackProbeIntervalCombo.ToolTip = tip;
-        PostInputRefreshDelayCombo.ToolTip = tip;
-        WheelZoomBaseCombo.ToolTip = tip;
-        GestureSensitivityCombo.ToolTip = tip;
-        PhotoInertiaProfileCombo.ToolTip = tip;
-        ClassroomWritingModeCombo.ToolTip = tip;
+        WpsModeCombo.ToolTip = wpsTip;
+        WpsDebounceCombo.ToolTip = wpsTip;
+        WpsWheelCheck.ToolTip = wpsTip;
+        LockStrategyOnDegradeCheck.ToolTip = wpsTip;
+        FallbackFailureThresholdCombo.ToolTip = wpsTip;
+        FallbackProbeIntervalCombo.ToolTip = wpsTip;
+        PostInputRefreshDelayCombo.ToolTip = photoTip;
+        WheelZoomBaseCombo.ToolTip = photoTip;
+        GestureSensitivityCombo.ToolTip = photoTip;
+        PhotoInertiaProfileCombo.ToolTip = photoTip;
+        ClassroomWritingModeCombo.ToolTip = writingTip;
         WpsModeCombo.IsEnabled = isCustom;
         WpsDebounceCombo.IsEnabled = isCustom;
         WpsWheelCheck.IsEnabled = isCustom;

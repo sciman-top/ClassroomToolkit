@@ -56,7 +56,7 @@ public partial class PaintOverlayWindow
             bitmap.BeginInit();
             bitmap.CacheOption = BitmapCacheOption.OnLoad;
             bitmap.StreamSource = stream;
-            bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
+            // StreamSource has no UriSource; IgnoreImageCache calls ImagingCache.RemoveFromCache(null) and throws ArgumentNullException.
 
             // Limit decoding resolution to prevent OOM in cross-page mode.
             // Important: decode width must only downsample large sources, never upscale.
@@ -81,7 +81,9 @@ public partial class PaintOverlayWindow
                 return converted;
             }
             return bitmap;
-        }, fallback: null);
+        },
+        fallback: null,
+        onFailure: ex => Debug.WriteLine($"[PhotoOpen] bitmap decode failed path={path} ex={ex.GetType().Name} msg={ex.Message}"));
     }
 
     private int ResolvePhotoDownsampleDecodeWidth()

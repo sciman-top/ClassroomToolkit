@@ -28,8 +28,8 @@ public partial class LauncherBubbleWindow : Window
     private IDisposable? _dragScope;
     private int? _activeTouchId;
 
-    // 拖动阈值：移动超过此距离才算拖动，否则算点击
-    private const double DragThreshold = 5.0;
+    // 拖动阈值：移动超过此距离才算拖动，否则算点击（兼顾白板手指轻点抖动）
+    private const double DragThreshold = 8.0;
     private const double DragThresholdSquared = DragThreshold * DragThreshold;
 
     // Windows API 常量
@@ -186,9 +186,22 @@ public partial class LauncherBubbleWindow : Window
             return;
         }
 
-        // 释放鼠标捕获
-        ReleaseMouseCapture();
+        if (!_dragging)
+        {
+            if (IsMouseCaptured)
+            {
+                ReleaseMouseCapture();
+            }
+            return;
+        }
+
+        // Complete drag state before releasing capture so synchronous LostMouseCapture
+        // does not reset _moved and turn a completed drag into a restore tap.
         EndDrag(shouldRestoreWhenTap: true);
+        if (IsMouseCaptured)
+        {
+            ReleaseMouseCapture();
+        }
     }
 
     private void OnLostMouseCapture(object sender, System.Windows.Input.MouseEventArgs e)
@@ -230,9 +243,9 @@ public partial class LauncherBubbleWindow : Window
             return;
         }
 
-        ReleaseTouchCapture(e.TouchDevice);
-        EndDrag(shouldRestoreWhenTap: true);
         _activeTouchId = null;
+        EndDrag(shouldRestoreWhenTap: true);
+        ReleaseTouchCapture(e.TouchDevice);
         e.Handled = true;
     }
 

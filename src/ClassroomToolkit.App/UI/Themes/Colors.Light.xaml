@@ -16,6 +16,8 @@
     <Color x:Key="CTK.Color.TextTertiary">#5F7176</Color>
     <Color x:Key="CTK.Color.TextDisabled">#9AA8AB</Color>
     <Color x:Key="CTK.Color.TextOnPrimary">#FFFFFF</Color>
+    <Color x:Key="CTK.Color.TextOnOverlay">#FFFFFF</Color>
+    <Color x:Key="CTK.Color.TextOnOverlaySecondary">#E2E8F0</Color>
     <Color x:Key="CTK.Color.Primary">#0F7667</Color>
     <Color x:Key="CTK.Color.PrimaryHover">#0C6357</Color>
     <Color x:Key="CTK.Color.PrimaryPressed">#084D44</Color>

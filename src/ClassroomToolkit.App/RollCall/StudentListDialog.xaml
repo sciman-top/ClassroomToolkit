@@ -4,13 +4,13 @@
         xmlns:models="clr-namespace:ClassroomToolkit.App.RollCall"
         Title="班级名单"
         Width="1120"
-        Height="640"
         MinWidth="980"
-        MinHeight="400"
+        SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResize"
         WindowStyle="None"
         AllowsTransparency="True"
+        ShowInTaskbar="False"
         Background="{x:Null}">
 
     <!-- 主窗口容器 -->
@@ -30,7 +30,7 @@
                               Stretch="Uniform"/>
                     </Border>
                     <TextBlock Text="班级名单" Style="{StaticResource Style_ManagementShellTitleText}" Margin="10,0,0,0"/>
-                    <TextBlock Text="点击姓名切换状态" Style="{StaticResource Style_ManagementShellSubtitleText}" Margin="8,2,0,0"/>
+                    <TextBlock Text="点击姓名直接点名" Style="{StaticResource Style_ManagementShellSubtitleText}" Margin="8,2,0,0"/>
                 </StackPanel>
                 
                 <Button Style="{StaticResource Style_ManagementShellCloseButton}" Click="OnCloseClick" ToolTip="关闭">
@@ -42,16 +42,12 @@
             </Grid>
 
             <Border Grid.Row="1" Style="{StaticResource Style_ManagementShellContentBorder}">
-                <ScrollViewer x:Name="ListScrollViewer" Margin="6"
-                              PanningMode="VerticalFirst"
-                              HorizontalScrollBarVisibility="Disabled"
-                              VerticalScrollBarVisibility="Auto">
-                    <ItemsControl x:Name="StudentItems">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <UniformGrid Columns="10"/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
+                <ItemsControl x:Name="StudentItems" Margin="6">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="10"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type models:StudentListItem}">
                                 <!-- 学生卡片模板：已点名添加 ✓ 角标 -->
@@ -60,11 +56,11 @@
                                         <!-- 主内容 -->
                                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                                             <TextBlock Text="{Binding StudentName}" 
-                                                       FontSize="{StaticResource FontSize_Body_S}" FontWeight="SemiBold"
+                                                       FontSize="{StaticResource CTK.FontSize.Body}" FontWeight="SemiBold"
                                                        TextTrimming="CharacterEllipsis"
                                                        TextAlignment="Center"
                                                        HorizontalAlignment="Center"
-                                                       MaxWidth="88">
+                                                       MaxWidth="92">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
                                                          <Setter Property="Foreground" Value="{DynamicResource CTK.Brush.Primary}"/>
@@ -127,7 +123,6 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                </ScrollViewer>
             </Border>
 
             <!-- 3. 底部统计与操作 -->
@@ -135,10 +130,16 @@
                 <Grid>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Path Data="M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z" Fill="{DynamicResource Brush_Primary}" Stretch="Uniform" Width="{StaticResource Size_Icon_Glyph_SM}" Height="{StaticResource Size_Icon_Glyph_SM}" Margin="0,0,8,0"/>
-                        <TextBlock Text="亮色：待点" FontSize="{StaticResource FontSize_Body_S}" Foreground="{DynamicResource Brush_Text_Secondary}" Margin="0,0,16,0"/>
+                        <TextBlock Text="待点名" FontSize="{StaticResource FontSize_Body_S}" Foreground="{DynamicResource Brush_Text_Secondary}" Margin="0,0,16,0"/>
                         
                         <Path Data="M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2Z" Fill="{DynamicResource Brush_Text_Tertiary}" Stretch="Uniform" Width="{StaticResource Size_Icon_Glyph_SM}" Height="{StaticResource Size_Icon_Glyph_SM}" Margin="0,0,8,0"/>
-                        <TextBlock Text="灰色：已点" FontSize="{StaticResource FontSize_Body_S}" Foreground="{DynamicResource Brush_Text_Secondary}"/>
+                        <TextBlock Text="已点名" FontSize="{StaticResource FontSize_Body_S}" Foreground="{DynamicResource Brush_Text_Secondary}" Margin="0,0,18,0"/>
+
+                        <TextBlock x:Name="CalledSummaryText"
+                                   FontSize="{StaticResource FontSize_Body_S}"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource CTK.Brush.Text.Primary}"
+                                   VerticalAlignment="Center"/>
                     </StackPanel>
                     
                     <Button Content="关闭"

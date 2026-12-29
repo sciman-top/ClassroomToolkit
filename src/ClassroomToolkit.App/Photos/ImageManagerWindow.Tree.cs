@@ -195,13 +195,13 @@ public partial class ImageManagerWindow
 
     private static TextBlock CreateVisibleTreeHeader(string text)
     {
-        return new TextBlock
+        var header = new TextBlock
         {
             Text = text,
-            Foreground = System.Windows.Application.Current?.TryFindResource("CTK.Brush.Text.Primary") as System.Windows.Media.Brush
-                ?? System.Windows.SystemColors.WindowTextBrush,
             TextTrimming = TextTrimming.CharacterEllipsis
         };
+        header.SetResourceReference(TextBlock.ForegroundProperty, "CTK.Brush.Text.Primary");
+        return header;
     }
 
     private static string ResolveTreeHeaderText(object? header)

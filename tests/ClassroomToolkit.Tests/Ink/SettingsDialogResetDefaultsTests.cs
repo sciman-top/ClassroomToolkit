@@ -107,17 +107,15 @@ public sealed class SettingsDialogResetDefaultsTests
     }
 
     [Fact]
-    public void AutoExitRestoreDefault_ShouldSetFortyMinutes()
+    public void AutoExitDialog_ShouldNotContainPresetTimeButtonsAndShouldUseAccurateLabel()
     {
         WpfStaTestRunner.Run(() =>
         {
             WpfStaTestRunner.EnsureApplication();
             var dialog = new AutoExitDialog(minutes: 5);
 
-            Find<Button>(dialog, "RestoreDefaultButton")
-                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-
-            Find<TextBox>(dialog, "MinutesBox").Text.Should().Be("40");
+            Find<TextBox>(dialog, "MinutesBox").Text.Should().Be("5");
+            dialog.FindName("RestoreDefaultButton").Should().BeNull();
             dialog.Close();
         });
     }

@@ -35,16 +35,15 @@
 
             <Border Grid.Row="1" Margin="20,16,20,8" Style="{StaticResource Style_SettingCardBorder}" Padding="14">
                 <StackPanel>
-                    <TextBlock Text="自动关闭（分钟）" Foreground="{DynamicResource Brush_Text_Secondary}" Margin="0,0,0,6"/>
-                    <TextBlock Text="0 = 不自动关闭" Style="{StaticResource Style_HelperText}" Margin="0,0,0,10"/>
-                    <TextBox x:Name="MinutesBox" Padding="8,4"/>
+                    <TextBlock Text="定时自动关闭时长（分钟）" Foreground="{DynamicResource Brush_Text_Secondary}" Margin="0,0,0,6"/>
+                    <TextBlock Text="输入 0 表示不自动关闭" Style="{StaticResource Style_HelperText}" Margin="0,0,0,10"/>
+                    <TextBox x:Name="MinutesBox" MinHeight="{StaticResource CTK.Size.Button.Default}" Padding="10,6" Margin="0"/>
                 </StackPanel>
             </Border>
 
             <StackPanel Grid.Row="2" Style="{StaticResource Style_DialogShellActionBar}">
-                <Button x:Name="RestoreDefaultButton" Content="恢复 40 分钟" Style="{StaticResource Style_DialogShellSecondaryActionButton_Wide}" Click="OnRestoreDefault"/>
-                <Button Content="取消" Style="{StaticResource Style_DialogShellSecondaryActionButton}" Click="OnCancel"/>
-                <Button Content="确定" Style="{StaticResource Style_DialogShellPrimaryActionButton}" Click="OnConfirm"/>
+                <Button Content="取消" IsCancel="True" Style="{StaticResource Style_DialogShellSecondaryActionButton}" Click="OnCancel"/>
+                <Button Content="确定" IsDefault="True" Style="{StaticResource Style_DialogShellPrimaryActionButton}" Click="OnConfirm"/>
             </StackPanel>
         </Grid>
     </Border>

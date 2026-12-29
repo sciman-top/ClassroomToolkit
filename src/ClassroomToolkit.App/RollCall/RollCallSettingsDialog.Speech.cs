@@ -89,7 +89,14 @@ public partial class RollCallSettingsDialog
                 continue;
             }
 
-            var label = $"{info.Name} ({info.Culture.Name}, {info.Gender})";
+            var genderLabel = info.Gender switch
+            {
+                VoiceGender.Male => "男声",
+                VoiceGender.Female => "女声",
+                VoiceGender.Neutral => "中性",
+                _ => "默认"
+            };
+            var label = $"{info.Name}（{info.Culture.Name}，{genderLabel}）";
             voices.Add(new ComboOption(info.Name, label));
         }
 

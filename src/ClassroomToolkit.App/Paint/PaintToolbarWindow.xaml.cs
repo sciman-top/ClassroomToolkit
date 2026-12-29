@@ -221,8 +221,8 @@ public partial class PaintToolbarWindow : Window
     private void ApplyToolbarTouchMetrics()
     {
         var scale = Math.Max(_uiScale, ToolbarScaleDefaults.Min);
-        var minimumHitTarget = Math.Ceiling(40.0 / scale);
-        var minimumColorHitTarget = Math.Ceiling(40.0 / scale);
+        var minimumHitTarget = Math.Ceiling(44.0 / scale);
+        var minimumColorHitTarget = Math.Ceiling(44.0 / scale);
         var dragHandleHitWidth = Math.Ceiling(36.0 / scale);
 
         ApplyToolbarButtonMetrics(CursorButton, visualSize: 30, minimumHitTarget);
@@ -437,7 +437,7 @@ public partial class PaintToolbarWindow : Window
 
     private bool TryApplyBoardColorFromDialog()
     {
-        var dialog = new BoardColorDialog
+        var dialog = new BoardColorDialog(_boardColor)
         {
             Owner = this
         };
@@ -630,16 +630,21 @@ public partial class PaintToolbarWindow : Window
     private void OpenQuickColorDialog(int index)
     {
         PrepareForNonBoardToolbarAction();
-        var picker = new QuickColorPaletteWindow(_quickBrushSizes, index)
+        var currentColor = (index >= 0 && index < _quickColors.Length) ? _quickColors[index] : (MediaColor?)null;
+        var picker = new QuickColorPaletteWindow(_quickBrushSizes, index, currentColor)
         {
             Owner = this
         };
         var button = GetQuickColorButton(index);
         if (button != null)
         {
-            var anchor = button.PointToScreen(new System.Windows.Point(0, button.ActualHeight + 4));
-            picker.Left = anchor.X;
-            picker.Top = anchor.Y;
+            var anchorPx = button.PointToScreen(new System.Windows.Point(0, button.ActualHeight + 4));
+            var source = PresentationSource.FromVisual(this);
+            var anchorDip = source?.CompositionTarget != null
+                ? source.CompositionTarget.TransformFromDevice.Transform(anchorPx)
+                : anchorPx;
+            picker.Left = anchorDip.X;
+            picker.Top = anchorDip.Y;
         }
         if (!TryShowDialogWithDiagnostics(picker, nameof(QuickColorPaletteWindow)))
         {
@@ -750,7 +755,17 @@ public partial class PaintToolbarWindow : Window
             return;
         }
         button.Background = new SolidColorBrush(color);
-        button.Foreground = GetContrastingBrush(color);
+        var contrastBrush = GetContrastingBrush(color);
+        button.Foreground = contrastBrush;
+        button.Content = new System.Windows.Controls.TextBlock
+        {
+            Text = $"{Math.Round(_quickBrushSizes[index])}",
+            FontSize = 10,
+            FontWeight = FontWeights.Bold,
+            Foreground = contrastBrush,
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
         button.ToolTip = $"画笔 {index + 1}：{GetQuickColorDisplayName(color)}，{Math.Round(_quickBrushSizes[index])}px。点按使用，再点/长按换色和粗细";
     }
 

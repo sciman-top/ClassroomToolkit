@@ -10,10 +10,11 @@
         ResizeMode="CanResizeWithGrip"
         WindowStyle="None"
         AllowsTransparency="False"
-        Background="Transparent"
+        Background="{DynamicResource CTK.Brush.Window}"
+        ShowInTaskbar="False"
         Topmost="True">
 
-    <!-- 例外：WindowChrome 圆角必须为 0，自绘圆角由外层 Border 承担，否则命中区域与边框失真 -->
+    <!-- 例外：WindowChrome 圆角必须为 0，与 AllowsTransparency="False" 匹配，避免外围黑边 -->
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="48"
                             ResizeBorderThickness="8"
@@ -23,9 +24,9 @@
     </shell:WindowChrome.WindowChrome>
 
     <Border Style="{StaticResource Style_DialogShellWindowBorder}"
-            Background="{DynamicResource Brush_Window_Atmosphere}"
-            Margin="10"
-            Effect="{StaticResource Shadow_Dialog_Heavy}">
+            CornerRadius="0"
+            Margin="0"
+            Effect="{x:Null}">
 
         <Grid>
             <Grid.RowDefinitions>

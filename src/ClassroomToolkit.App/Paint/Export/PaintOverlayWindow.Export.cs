@@ -225,22 +225,55 @@ public partial class PaintOverlayWindow
         var progressWindow = new Window
         {
             Title = "正在导出...",
-            Width = 400,
-            Height = 120,
+            Width = 420,
+            SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterScreen,
             ResizeMode = ResizeMode.NoResize,
-            WindowStyle = WindowStyle.ToolWindow,
+            WindowStyle = WindowStyle.None,
+            AllowsTransparency = true,
+            Background = null,
+            ShowInTaskbar = false,
             Topmost = true
         };
+        var titleText = new System.Windows.Controls.TextBlock
+        {
+            Text = "正在导出笔迹图片",
+            FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(0, 0, 0, 8)
+        };
+        titleText.SetResourceReference(System.Windows.Controls.TextBlock.FontSizeProperty, "CTK.FontSize.Section");
+        titleText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "CTK.Brush.Text.Primary");
+
         var progressText = new System.Windows.Controls.TextBlock
         {
             Text = "准备中...",
-            Margin = new Thickness(16),
-            FontSize = 14,
             VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap
         };
-        progressWindow.Content = progressText;
+        progressText.SetResourceReference(System.Windows.Controls.TextBlock.FontSizeProperty, "CTK.FontSize.Body");
+        progressText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "CTK.Brush.Text.Secondary");
+
+        var stack = new System.Windows.Controls.StackPanel
+        {
+            Margin = new Thickness(20, 16, 20, 18)
+        };
+        stack.Children.Add(titleText);
+        stack.Children.Add(progressText);
+
+        var shell = new System.Windows.Controls.Border
+        {
+            Child = stack
+        };
+        if (System.Windows.Application.Current?.TryFindResource("Style_DialogShellWindowBorder") is Style shellStyle)
+        {
+            shell.Style = shellStyle;
+        }
+        else
+        {
+            shell.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "CTK.Brush.Window");
+        }
+
+        progressWindow.Content = shell;
         return (progressWindow, progressText);
     }
 

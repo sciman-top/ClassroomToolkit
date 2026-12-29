@@ -252,7 +252,9 @@
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 CornerRadius="6">
                             <Grid>
-                                <ScrollViewer x:Name="PART_ContentHost" Focusable="false" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                                <ScrollViewer x:Name="PART_ContentHost" Focusable="false"
+                                              HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                                              VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}"/>
                             </Grid>
                         </Border>
                         <!-- Focus Indicator -->
@@ -899,14 +901,14 @@
 
     <Style x:Key="Style_DialogShellSecondaryActionButton" TargetType="Button" BasedOn="{StaticResource Style_SecondaryButton}">
         <Setter Property="MinWidth" Value="{StaticResource Size_Button_Action_Regular}"/>
-        <Setter Property="Height" Value="{StaticResource Size_Button_Action_Height_Compact}"/>
+        <Setter Property="MinHeight" Value="{StaticResource CTK.Size.Button.Default}"/>
         <Setter Property="Margin" Value="{StaticResource Spacing_Shell_ActionGap}"/>
         <Setter Property="Padding" Value="{StaticResource Spacing_Control_ActionButton}"/>
     </Style>
 
     <Style x:Key="Style_DialogShellPrimaryActionButton" TargetType="Button" BasedOn="{StaticResource Style_PrimaryButton}">
         <Setter Property="MinWidth" Value="{StaticResource Size_Button_Action_Regular}"/>
-        <Setter Property="Height" Value="{StaticResource Size_Button_Action_Height_Compact}"/>
+        <Setter Property="MinHeight" Value="{StaticResource CTK.Size.Button.Default}"/>
         <Setter Property="Padding" Value="{StaticResource Spacing_Control_ActionButton}"/>
     </Style>
 
@@ -1030,38 +1032,33 @@
 
                                 <Border x:Name="iconBg"
                                         Grid.Row="0"
-                                        Width="34"
-                                        Height="34"
+                                        Width="38"
+                                        Height="38"
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Center"
-                                        CornerRadius="8"
+                                        CornerRadius="9"
                                         Background="{DynamicResource Brush_InputBackground}"
                                         BorderBrush="{DynamicResource Brush_Border_Subtle}"
                                         BorderThickness="1">
-                                    <Border Width="24"
-                                            Height="24"
-                                            CornerRadius="7"
-                                            Background="{DynamicResource Brush_Surface_Secondary}">
-                                        <Path x:Name="icon"
-                                              Width="{StaticResource Size_Icon_Glyph_LG}"
-                                              Height="{StaticResource Size_Icon_Glyph_LG}"
-                                              HorizontalAlignment="Center"
-                                              VerticalAlignment="Center"
-                                              Data="{TemplateBinding Tag}"
-                                              Fill="{DynamicResource Brush_Primary}"
-                                              Stretch="Uniform"/>
-                                    </Border>
+                                    <Path x:Name="icon"
+                                          Width="{StaticResource Size_Icon_Glyph_LG}"
+                                          Height="{StaticResource Size_Icon_Glyph_LG}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          Data="{TemplateBinding Tag}"
+                                          Fill="{DynamicResource Brush_Primary}"
+                                          Stretch="Uniform"/>
                                 </Border>
 
                                 <TextBlock Grid.Row="1"
                                            HorizontalAlignment="Center"
                                            Text="{TemplateBinding Content}"
-                                           FontSize="{StaticResource FontSize_Control_Helper}"
+                                           FontSize="{StaticResource CTK.FontSize.Body}"
                                            FontWeight="SemiBold"
-                                           Foreground="{DynamicResource Brush_Text_Secondary}"
+                                           Foreground="{DynamicResource CTK.Brush.Text.Primary}"
                                            TextAlignment="Center"
                                            TextWrapping="Wrap"
-                                           MaxWidth="78"/>
+                                           MaxWidth="88"/>
 
                                 <Border x:Name="AccentLine"
                                         Grid.RowSpan="3"
@@ -1087,7 +1084,7 @@
                             <Setter TargetName="AccentLine" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="iconBg" Property="Background" Value="{DynamicResource Brush_Primary}"/>
                             <Setter TargetName="iconBg" Property="BorderBrush" Value="{DynamicResource Brush_Primary}"/>
-                            <Setter TargetName="icon" Property="Fill" Value="{DynamicResource Brush_Text_Primary}"/>
+                            <Setter TargetName="icon" Property="Fill" Value="{DynamicResource CTK.Brush.Text.OnPrimary}"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Brush_Border_Focus}"/>
@@ -1111,11 +1108,11 @@
     </Style>
 
     <Style x:Key="Style_WorkShellMiniButton" TargetType="Button">
-        <Setter Property="Width" Value="30"/>
-        <Setter Property="Height" Value="30"/>
-        <Setter Property="MinWidth" Value="32"/>
-        <Setter Property="MinHeight" Value="32"/>
-        <Setter Property="Margin" Value="1.5"/>
+        <Setter Property="Width" Value="40"/>
+        <Setter Property="Height" Value="40"/>
+        <Setter Property="MinWidth" Value="40"/>
+        <Setter Property="MinHeight" Value="40"/>
+        <Setter Property="Margin" Value="2"/>
         <Setter Property="Background" Value="{DynamicResource Brush_Surface_Secondary}"/>
         <Setter Property="FocusVisualStyle" Value="{StaticResource Style_FocusRing}"/>
         <Setter Property="Cursor" Value="Hand"/>
@@ -1429,18 +1426,18 @@
                     <Grid Background="Transparent" MinWidth="{TemplateBinding MinWidth}" MinHeight="{TemplateBinding MinHeight}">
                         <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Ellipse x:Name="Ring"
-                                     Width="30"
-                                     Height="30"
+                                     Width="34"
+                                     Height="34"
                                      Opacity="0"
                                      Stroke="{DynamicResource Brush_Border_Focus}"
                                      StrokeThickness="2.5"/>
                             <Border x:Name="Dot"
-                                    Width="22"
-                                    Height="22"
+                                    Width="24"
+                                    Height="24"
                                     CornerRadius="99"
                                     Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding Foreground}"
-                                    BorderThickness="2.5"
+                                    BorderThickness="2"
                                     RenderTransformOrigin="0.5,0.5">
                                 <Border.RenderTransform>
                                     <ScaleTransform ScaleX="1" ScaleY="1"/>
@@ -1448,12 +1445,13 @@
                                 <Border.Effect>
                                     <StaticResource ResourceKey="Shadow_Card_Subtle"/>
                                 </Border.Effect>
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                         </Grid>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Ring" Property="Opacity" Value="0.5"/>
+                            <Setter TargetName="Ring" Property="Opacity" Value="1"/>
                             <Setter TargetName="Dot" Property="RenderTransform">
                                 <Setter.Value>
                                     <ScaleTransform ScaleX="1.08" ScaleY="1.08"/>
@@ -1494,6 +1492,7 @@
                             <Border.Effect>
                                 <StaticResource ResourceKey="Shadow_Card_Subtle"/>
                             </Border.Effect>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -1512,14 +1511,16 @@
 
     <!-- [OverlayShell] -->
     <Style x:Key="Style_OverlayShellCloseButton" TargetType="Button" BasedOn="{StaticResource Style_IconButton}">
-        <Setter Property="Width" Value="{StaticResource Size_Button_Icon_Large}"/>
-        <Setter Property="Height" Value="{StaticResource Size_Button_Icon_Large}"/>
+        <Setter Property="Width" Value="{StaticResource Size_Touch_Target_Min}"/>
+        <Setter Property="Height" Value="{StaticResource Size_Touch_Target_Min}"/>
         <Setter Property="Background" Value="{DynamicResource Brush_OverlayMask}"/>
+        <Setter Property="Foreground" Value="{DynamicResource CTK.Brush.Text.OnOverlay}"/>
         <Setter Property="Opacity" Value="{StaticResource Opacity_Overlay_CloseButton}"/>
     </Style>
 
     <Style x:Key="Style_OverlayShellSideRail" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource Brush_OverlayMask}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource CTK.Brush.Text.OnOverlay}"/>
         <Setter Property="CornerRadius" Value="{StaticResource Radius_Shell_OverlaySideRail}"/>
         <Setter Property="Opacity" Value="{StaticResource Opacity_Overlay_SideRail}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource Brush_Border_Strong}"/>
@@ -1529,6 +1530,7 @@
 
     <Style x:Key="Style_OverlayShellHintBadge" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource Brush_OverlayMask}"/>
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource CTK.Brush.Text.OnOverlay}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource Brush_Border_Strong}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="{StaticResource Radius_Shell_OverlayHintBadge}"/>
@@ -1928,6 +1930,7 @@
     </Style>
 
     <Style TargetType="Slider">
+        <Setter Property="MinHeight" Value="32"/>
         <Setter Property="Focusable" Value="True"/>
         <Setter Property="IsMoveToPointEnabled" Value="True"/>
         <Setter Property="Background" Value="Transparent"/>

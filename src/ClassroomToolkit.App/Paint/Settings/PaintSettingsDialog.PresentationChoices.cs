@@ -7,15 +7,15 @@ public partial class PaintSettingsDialog
     private static readonly (string Label, string Value)[] WpsModeChoices =
     {
         ("自动判断（推荐）", WpsInputModeDefaults.Auto),
-        ("兼容优先（PostMessage）", WpsInputModeDefaults.Message),
-        ("性能优先（SendInput）", WpsInputModeDefaults.Raw)
+        ("兼容优先（推荐老版 WPS）", WpsInputModeDefaults.Message),
+        ("响应优先（模拟按键）", WpsInputModeDefaults.Raw)
     };
 
     private static readonly (string Label, string Value)[] OfficeModeChoices =
     {
         ("自动判断（推荐）", WpsInputModeDefaults.Auto),
-        ("强制原始输入（SendInput）", WpsInputModeDefaults.Raw),
-        ("兼容排障（PostMessage，画笔态可能无效）", WpsInputModeDefaults.Message)
+        ("响应优先（模拟按键）", WpsInputModeDefaults.Raw),
+        ("兼容排障（画笔态可能无效）", WpsInputModeDefaults.Message)
     };
 
     private static readonly (string Label, int Value)[] WpsDebounceChoices =

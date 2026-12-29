@@ -18,7 +18,7 @@
     <CornerRadius x:Key="CTK.Radius.Large">12</CornerRadius>
     <CornerRadius x:Key="CTK.Radius.Toolbar">16</CornerRadius>
     <CornerRadius x:Key="CTK.Radius.Pill">999</CornerRadius>
-    <CornerRadius x:Key="CTK.Radius.Footer">0,0,14,14</CornerRadius>
+    <CornerRadius x:Key="CTK.Radius.Footer">0,0,10,10</CornerRadius>
 
     <Thickness x:Key="CTK.Padding.Control">12,8</Thickness>
 
